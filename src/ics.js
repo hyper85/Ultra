@@ -25,7 +25,7 @@ export function planToICS({ rows, liftDays = [], liftName = () => t("Styrke"), r
   for (const r of rows) {
     const week = t("Uge {i} af {n} · {phase}", { i: r.i, n: rows.length, phase: t(r.phaseLabel || r.phase) }) + (r.recovery ? ` · ${t("restitution")}` : r.deload ? ` · ${t("let uge")}` : "");
     const notes = [
-      r.adjusted ? `${r.adjusted.label || t("Justeret af trænerråd ({reason})", { reason: r.adjusted.reason })}.` : null,
+      r.adjusted ? t("Justeret af trænerråd ({reason}).", { reason: r.adjusted.reason }) : null,
       r.recovery ? t("Restitution efter {name}", { name: r.recovery.after }) : null,
       r.focus ? t(r.focus) : null,
     ].filter(Boolean).join("\n");

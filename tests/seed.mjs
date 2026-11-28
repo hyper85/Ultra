@@ -5,10 +5,6 @@ export { chromium };
 
 export const base = { v: 5, onboarded: true, age: 41, height: 181, weight: 89, restHR: 49, maxHR: 186, currentKm: 35, breakWeeks: 0, startDate: "2026-08-24", raceName: "Hammer Trail Winter 50 miles", raceDate: "2027-01-30", raceKm: 83, raceVert: 3400, qualityDay: 2, longDay: 5, liftDays: [1, 3], sex: "m", level: 3, goal: "finish", body: "keep", gear: "gym", injury: "none", diet: "all", intol: [], maxRunDays: 4, peakScale: 1, coachMode: true, sched: { A: [], B: [] } };
 export const log = { "2026-08-24": { km: 28, rpe: 5, hr: 50, sleep: 7.2, wt: 89 }, "2026-08-31": { km: 48.2, rpe: 6, hr: 49 }, "2026-09-07": { km: 21.1, rpe: 5, hr: 50 }, "2026-09-14": { km: 15, rpe: 4, hr: 48 }, "2026-09-21": { km: 33, rpe: 5, hr: 48 }, "2026-09-28": { km: 20, rpe: 5, hr: 50, xmin: 663 }, "2026-10-05": { km: 6, hr: 50 } };
-// The seeded log stops at 5 October. A test set in late October that is about something else passes `logPatch: steady`,
-// so the runner has run the weeks in between: otherwise the progression cap (progression.js) rightly cuts the week of
-// someone who ran 6 km in three weeks, and the ACWR rule cuts it for someone who suddenly ran a lot.
-export const steady = { "2026-09-28": { km: 38, rpe: 5, hr: 50, xmin: 663 }, "2026-10-05": { km: 25, hr: 50 }, "2026-10-12": { km: 38, rpe: 5 }, "2026-10-19": { km: 44, rpe: 5 } };
 export const mk = (day, km, min, type, hr = 132) => ({ id: `${day}-${type}`, date: new Date(`${day}T07:00:00`).toISOString(), day, km, min, hr, type, kind: type === "Walk" ? "hike" : "run", name: type, source: "Strava", file: "x" });
 export const acts = Object.fromEntries([["2026-09-01", 8, 50], ["2026-09-03", 10, 61], ["2026-09-08", 7, 44], ["2026-09-15", 8, 49], ["2026-09-22", 9, 54], ["2026-09-24", 6, 37], ["2026-09-28", 8, 52], ["2026-09-30", 6, 38], ["2026-10-07", 6, 40]].map(([d, km, min]) => [`${d}-Run`, mk(d, km, min, "Run")]));
 
