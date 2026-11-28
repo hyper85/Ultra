@@ -1287,6 +1287,19 @@ export default function App() {
   const sessionFor = (ti) => { const k = liftDays.indexOf(ti); if (k < 0 || !strengthPlan.sessions.length) return null; return strengthPlan.sessions[k % strengthPlan.sessions.length]; };
   // Form against age and sex norms: measured VO2 max from the log when there is one, else estimated from heart rates.
   const latestVo2 = (() => { const keys = Object.keys(log).filter((k) => log[k]?.vo2 > 0).sort(); return keys.length ? +log[keys[keys.length - 1]].vo2 : null; })();
+  // VO2 max typed from the watch (Mere → Dig): kept in this week's log like the value from Garmin's report, so the
+  // newest number wins wherever it came from. The field keeps its own text while typing ("4" is not a VO2 max yet).
+  const [vo2Text, setVo2Text] = useState(null);
+  const setVo2 = (raw) => {
+    setVo2Text(raw);
+    const v = Math.round(+String(raw).replace(",", ".") * 10) / 10;
+    const week = { ...(logRef.current?.[curBase.key] || {}) };
+    if (raw.trim() === "") { if (!("vo2" in week)) return; delete week.vo2; delete week.vo2Auto; }
+    else if (v >= 20 && v <= 90) { if (week.vo2 === v) return; week.vo2 = v; delete week.vo2Auto; }
+    else return;
+    const next = { ...logRef.current }; if (Object.keys(week).length) next[curBase.key] = week; else delete next[curBase.key];
+    saveLog(next);
+  };
   const fitness = useMemo(() => fitnessReport({ age: p.age, sex: p.sex, restHR: p.restHR, maxHR, vo2: latestVo2 }), [p.age, p.sex, p.restHR, maxHR, latestVo2]);
   // Streak: weeks in a row with logged training (runs or other sessions), counting back from the last completed
   // week; the current week joins once it has something logged.
@@ -1406,7 +1419,7 @@ export default function App() {
   const [coachQ, setCoachQ] = useState("");
   const coachQRef = useRef(null); // the composer textarea: grows with the text, shrinks back after a send
   // Body goal, strength and today's nutrition targets, so the coach can answer about lifting and food too.
-  const coachExtra = () => { const ti = (new Date().getDay() + 6) % 7; const v = cur.days[ti] || 0; const dt = dayTypeOf({ km: v, isLong: ti === cur.longDay, isHard: ti === cur.qDay, isRace: cur.isRace && ti === cur.longDay, lift: liftDays.includes(ti) }); const n = nutritionFor(dt); return { form: fitness ? { vo2max: fitness.vo2, målt: fitness.measured, kategori: fitness.category, percentil_for_alder_og_køn: fitness.percentile, fitnessalder: fitness.ageFloor ? "under 20" : fitness.fitnessAge } : null, krop_mål: p.body || "keep", træningsstil: plan.coach ? "trænerplan" : { race: "løb mod et løb", hybrid: "hybrid (styrke og løb vægtes lige)", strength: "kun styrke (ingen løbeplan)", fitness: "form uden løb (løbende plan, ingen løbsdato)" }[mode], styrke: { pas_pr_uge: liftDays.length, dage: liftDays.map((i) => DAYS[i]), udstyr: gearLabel(p.gear), pas: strengthPlan.sessions.map((x) => `${x.name}: ${x.exercises.map((e) => e.label || e.name).join(", ")}`), ...(p.lifts && Object.keys(p.lifts).length ? { seneste_kg: Object.fromEntries(Object.entries(p.lifts).slice(0, 24).map(([n, rows]) => [n, { kg: rows[rows.length - 1][1], dag: rows[rows.length - 1][0], pas: rows.length }])) } : {}) }, kost_i_dag: { dagtype: n.targets.dayType, kcal: n.targets.kcal, protein_g: n.targets.protein, kulhydrat_g: n.targets.carbs, fedt_g: n.targets.fat } }; };
+  const coachExtra = () => { const ti = (new Date().getDay() + 6) % 7; const v = cur.days[ti] || 0; const dt = dayTypeOf({ km: v, isLong: ti === cur.longDay, isHard: ti === cur.qDay, isRace: cur.isRace && ti === cur.longDay, lift: liftDays.includes(ti) }); const n = nutritionFor(dt); return { form: fitness ? { vo2max: fitness.vo2, målt: fitness.measured, kategori: fitness.category, percentil_for_alder_og_køn: fitness.percentile, fitnessalder: fitness.ageFloor ? "under 25" : fitness.fitnessAge } : null, krop_mål: p.body || "keep", træningsstil: plan.coach ? "trænerplan" : { race: "løb mod et løb", hybrid: "hybrid (styrke og løb vægtes lige)", strength: "kun styrke (ingen løbeplan)", fitness: "form uden løb (løbende plan, ingen løbsdato)" }[mode], styrke: { pas_pr_uge: liftDays.length, dage: liftDays.map((i) => DAYS[i]), udstyr: gearLabel(p.gear), pas: strengthPlan.sessions.map((x) => `${x.name}: ${x.exercises.map((e) => e.label || e.name).join(", ")}`), ...(p.lifts && Object.keys(p.lifts).length ? { seneste_kg: Object.fromEntries(Object.entries(p.lifts).slice(0, 24).map(([n, rows]) => [n, { kg: rows[rows.length - 1][1], dag: rows[rows.length - 1][0], pas: rows.length }])) } : {}) }, kost_i_dag: { dagtype: n.targets.dayType, kcal: n.targets.kcal, protein_g: n.targets.protein, kulhydrat_g: n.targets.carbs, fedt_g: n.targets.fat } }; };
   const [coachBusy, setCoachBusy] = useState(false);
   const [coachErr, setCoachErr] = useState(null);
   // Ugens gennemgang: the AI coach's review of the last full week, kept per week on this device (like the chat).
@@ -2022,6 +2035,7 @@ export default function App() {
               <label>{t("Højde (cm)")}<input type="number" inputMode="numeric" value={p.height} onChange={set("height")} /></label>
               <label>{t("Hvilepuls")}<input type="number" inputMode="numeric" value={p.restHR} onChange={set("restHR")} /></label>
               <label>{t("Makspuls")}<input type="number" inputMode="numeric" value={p.maxHR || ""} onChange={set("maxHR")} placeholder={t("tom = estimat")} /></label>
+              <label>{t("VO2 max fra uret")}<input type="number" inputMode="decimal" step="0.1" min="20" max="90" value={vo2Text ?? (latestVo2 ?? "")} onChange={(e) => setVo2(e.target.value)} onBlur={() => setVo2Text(null)} placeholder={t("tom = estimat")} /></label>
               <label>{t("Km/uge nu")}<input type="number" inputMode="numeric" value={p.currentKm} onChange={set("currentKm")} /></label>
             </div>
             <div className="row2">
