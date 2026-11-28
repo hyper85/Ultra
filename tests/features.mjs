@@ -150,4 +150,28 @@ const strength = { coachMode: false, mode: "strength", style: "hybrid", gear: "g
   ok(/Coming here/i.test(await body(e.page)) && /After your first run/.test(await body(e.page)), "English: Coming here");
   await e.browser.close();
 }
+// ---- VO2 max from the watch: typed under Mere → Dig, the fitness age says "målt" and never an age below the table
+{
+  const a = await openApp({ lang: "da", once: true });
+  await tab(a.page, 2); await a.page.locator("#records").waitFor({ timeout: 5000 }).catch(() => {});
+  let x = await body(a.page);
+  ok(/Fitnessalder under 25 VO2 max 50[.,]2 \(anslået\) · elite, bedre end 93 % på din alder/.test(x) && !/under 20/.test(x), `without a watch value: an estimate, and 'under 25' (${(x.match(/Fitnessalder.{0,80}/) || [""])[0]})`);
+  await tab(a.page, 4);
+  const dig = a.page.locator("details#dig"); if (!(await dig.evaluate((e) => e.open))) await dig.locator("> summary").click();
+  const f = dig.getByLabel("VO2 max fra uret");
+  await f.fill("4"); await a.page.waitForTimeout(150);
+  ok(await f.inputValue() === "4" && !(await a.page.evaluate(() => JSON.parse(localStorage.getItem("ultraplan-log"))["2026-10-05"]?.vo2)), "half a number stays in the field and is not saved");
+  await f.fill("49"); await f.blur(); await a.page.waitForTimeout(300);
+  ok(await a.page.evaluate(() => JSON.parse(localStorage.getItem("ultraplan-log"))["2026-10-05"]?.vo2) === 49 && await f.inputValue() === "49", "49 is saved in this week's log");
+  await tab(a.page, 2); await a.page.locator("#records").waitFor({ timeout: 5000 }).catch(() => {});
+  x = await body(a.page);
+  ok(/Fitnessalder under 25 VO2 max 49 \(målt\) · elite, bedre end 91 % på din alder/.test(x), `with the watch value: målt (${(x.match(/Fitnessalder.{0,80}/) || [""])[0]})`);
+  await a.page.reload({ waitUntil: "networkidle" }); await tab(a.page, 4);
+  const dig2 = a.page.locator("details#dig"); if (!(await dig2.evaluate((e) => e.open))) await dig2.locator("> summary").click();
+  ok(await dig2.getByLabel("VO2 max fra uret").inputValue() === "49", "the value is still there after a reload");
+  await dig2.getByLabel("VO2 max fra uret").fill(""); await a.page.waitForTimeout(300);
+  await tab(a.page, 2); await a.page.locator("#records").waitFor({ timeout: 5000 }).catch(() => {});
+  ok(/\(anslået\)/.test(await body(a.page)) && a.errors.length === 0, `an emptied field goes back to the estimate; no errors ${a.errors.join(";")}`);
+  await a.browser.close();
+}
 done();

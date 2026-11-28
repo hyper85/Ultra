@@ -162,7 +162,7 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
   const monthly = hist.måneder.map((m) => ({ key: m.måned, label: m.måned.slice(5) + "/" + m.måned.slice(2, 4), plan: 0, ran: m.km }));
   const loadRows = shown.map((r) => ({ key: r.key, label: r.label, v: r.acwr, cls: acwrClass(r.acwr) }));
   const pct = cur.km ? Math.min(999, Math.round(((curLog.km || 0) / cur.km) * 100)) : null;
-  const est = fitness?.measured ? "" : ` ${t("(anslået)")}`;
+  const est = fitness?.measured ? ` ${t("(målt)")}` : ` ${t("(anslået)")}`;
   const category = fitness ? t(fitness.category) : "";
   return (
     <>
@@ -178,7 +178,7 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
         {!strengthWeek && <Tile label={t("Planen indtil nu")} value={done.length ? `${Math.round((ranToDate / Math.max(1, planKmToDate)) * 100)} %` : "–"} sub={done.length ? t("{ran} af {plan} km i alt · uge for uge: {hit} på planen", { ran: Math.round(ranToDate), plan: Math.round(planKmToDate), hit }) + (over ? t(", {n} over", { n: over }) : "") + (under ? t(", {n} under", { n: under }) : "") + (hikeKmDone >= 5 ? t(" · heraf {km} km gang", { km: Math.round(hikeKmDone) }) : "") : t("første uge er i gang")} cls={rated.length && hit === 0 && over > 0 ? "warn" : ""} />}
         {hasRace && p.raceKm > 0 && (() => { const pace = insights.summary.racePaceMinKm; const basis = insights.summary.racePaceBasis; const min = predictFinish({ km: p.raceKm, vert: p.raceVert || 0, easyPaceMinKm: pace, level: p.level || 2 }); return (
           <Tile label={t("Prognose")} value={fmtTime(min)} sub={`${p.raceGoal ? t("dit mål {goal} · ", { goal: p.raceGoal }) : ""}${stopMin(+p.raceKm) ? t("inkl. ca. {n} min i depoter · ", { n: stopMin(+p.raceKm) }) : ""}${basis?.kind === "long" ? t("ud fra dine {n} lange ture de sidste 8 uger", { n: basis.n }) : pace ? (insights.summary.easyPaceEst ? t("ud fra dit tempo (uden puls)") : t("ud fra dit rolige tempo")) : t("standardtempo, indtil loggen har rolige ture")}`} onClick={onRaceDay} title={onRaceDay ? t("Åbn Løbsdag") : undefined} />); })()}
-        {fitness && fitnessBased && <Tile label={t("Fitnessalder")} value={fitness.ageFloor ? t("under 20") : fitness.fitnessAge} unit={fitness.ageFloor ? "" : ` ${t("år")}`} sub={t("VO2 max {vo2}{est} · {cat}, bedre end {pct} %", { vo2: fitness.vo2, est, cat: category.toLowerCase(), pct: fitness.percentile })} cls={fitness.percentile >= 50 ? "good" : ""} />}
+        {fitness && fitnessBased && <Tile label={t("Fitnessalder")} value={fitness.ageFloor ? t("under 25") : fitness.fitnessAge} unit={fitness.ageFloor ? "" : ` ${t("år")}`} title={fitness.ageFloor ? t("Over snittet for 20–29-årige. Tabellen går ikke yngre.") : undefined} sub={t("VO2 max {vo2}{est} · {cat}, bedre end {pct} % på din alder", { vo2: fitness.vo2, est, cat: category.toLowerCase(), pct: fitness.percentile })} cls={fitness.percentile >= 50 ? "good" : ""} />}
         {latest(vo2) != null && !fitness?.measured && <Tile label="VO2 max" value={latest(vo2)} sub={t("fra dit ur")} />}
         </>}
       </div>

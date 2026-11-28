@@ -548,7 +548,7 @@ export default {
   " (ca. {pace}/km)": " (about {pace}/km)",
   "Jævn": "Medium",
   "pacing · mad · pakkeliste": "pacing · food · kit list",
-  "VO2 max {vo2}{est} · {cat}, bedre end {pct} %": "VO2 max {vo2}{est} · {cat}, better than {pct} %",
+  "VO2 max {vo2}{est} · {cat}, bedre end {pct} % på din alder": "VO2 max {vo2}{est} · {cat}, better than {pct} % at your age",
   "Spørg AI-træneren": "Ask the AI coach",
   "Vælg filer": "Choose files",
   "Eget regneark:": "Your own spreadsheet:",
@@ -765,4 +765,8 @@ export default {
   "Belastning (ACWR): viser, om du øger hurtigere, end kroppen kan følge med.": "Load (ACWR): shows whether you are increasing faster than your body can keep up with.",
   "Med puls fra uret": "With heart rate from your watch",
   "Pulszoner, hvilepuls dag for dag og dagsform.": "Heart-rate zones, resting HR day by day and readiness.",
+  "under 25": "under 25",
+  "(målt)": "(measured)",
+  "Over snittet for 20–29-årige. Tabellen går ikke yngre.": "Above the average for ages 20–29. The table goes no younger.",
+  "VO2 max fra uret": "VO2 max from your watch",
 };

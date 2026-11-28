@@ -23,7 +23,7 @@ export const estimateVO2 = ({ restHR, maxHR, age = 30 }) => (restHR > 25 && maxH
 
 const band = (sex, age) => (NORMS[sex] || NORMS.m).find((b) => age <= b[0]);
 
-/* fitnessReport({ age, sex, restHR, maxHR, vo2 }) -> { vo2, measured, category, categoryIndex, percentile, fitnessAge, note }
+/* fitnessReport({ age, sex, restHR, maxHR, vo2 }) -> { vo2, measured, category, categoryIndex, percentile, fitnessAge, ageFloor, note }
    category is translated; categoryIndex (0–5, into CATS) is the stable value to compare against. */
 export function fitnessReport({ age, sex = "m", restHR, maxHR, vo2 }) {
   const s = sex === "f" ? "f" : "m";
@@ -42,14 +42,16 @@ export function fitnessReport({ age, sex = "m", restHR, maxHR, vo2 }) {
   const idx = bounds.findIndex((x, i) => i > 0 && i < 6 && v < x + 0.05) ;
   const categoryIndex = idx < 0 ? 5 : Math.min(5, idx - 1);
   const category = t(CATS[categoryIndex]);
-  // Fitness age: the age whose average equals the runner's VO2 max, by linear interpolation; clamped to 18–80.
+  // Fitness age: the age whose average equals the runner's VO2 max, by linear interpolation between the table's age
+  // bands (25 … 65). The youngest band is 20–29: a VO2 max above ITS average is "under 25" and nothing more precise –
+  // the table has no younger people, so "under 20" (an extrapolation past the data) read as a claim it could not back.
   const avg = MID(s);
   let fitnessAge;
-  if (v >= avg[0][1]) fitnessAge = Math.round(avg[0][0] - (v - avg[0][1]) * 1.5);
+  if (v >= avg[0][1]) fitnessAge = avg[0][0];
   else if (v <= avg[avg.length - 1][1]) fitnessAge = Math.round(avg[avg.length - 1][0] + (avg[avg.length - 1][1] - v) * 2.5);
   else for (let i = 0; i < avg.length - 1; i++) { const [a0, v0] = avg[i], [a1, v1] = avg[i + 1]; if (v <= v0 && v >= v1) { fitnessAge = Math.round(a0 + (v0 - v) / (v0 - v1) * (a1 - a0)); break; } }
-  const ageFloor = fitnessAge < 20; // shown as "under 20", not as a precise 20
-  fitnessAge = Math.max(20, Math.min(80, fitnessAge));
-  const note = measured ? t("VO2 max fra dit ur (Garmin-rapport).") : t("VO2 max anslået fra hvile- og makspuls (15,3 × maks/hvile, justeret for alder). Hent Garmins VO2 max-rapport for et bedre tal.");
+  const ageFloor = v > avg[0][1]; // above the average of the youngest band: shown as "under 25", not as a precise age
+  fitnessAge = Math.max(avg[0][0], Math.min(80, fitnessAge));
+  const note = measured ? t("VO2 max fra dit ur.") : t("VO2 max anslået fra hvile- og makspuls (15,3 × maks/hvile, justeret for alder). Hent Garmins VO2 max-rapport for et bedre tal.");
   return { vo2: v, measured, category, categoryIndex, percentile, fitnessAge, ageFloor, ageDiff: a - fitnessAge, sexUsed: s, note };
 }

@@ -31,7 +31,10 @@ ok(F.fitnessReport({ age: 25, sex: "m", vo2: 36.4 }).category === "Lav" && F.fit
 const r25 = F.fitnessReport({ age: 25, sex: "m", vo2: 42.4 });
 ok(r25.percentile === 50 && r25.fitnessAge === 25, `the 50th percentile at 25 is fitness age 25 (${r25.percentile} %, ${r25.fitnessAge})`);
 const r41 = F.fitnessReport({ age: 41, sex: "m", restHR: 49, maxHR: 186 });
-ok(r41.ageFloor === true && /justeret for alder/.test(r41.note), "a VO2 far above the youngest average says 'under 20', and the note names the age adjustment");
+ok(r41.ageFloor === true && r41.fitnessAge === 25 && /justeret for alder/.test(r41.note), "a VO2 above the youngest band's average says 'under 25' (the table has no younger people), and the note names the age adjustment");
+const w49 = F.fitnessReport({ age: 41, sex: "m", restHR: 49, maxHR: 186, vo2: 49 });
+ok(w49.measured && w49.vo2 === 49 && w49.ageFloor && w49.fitnessAge === 25 && w49.percentile === 91, `VO2 max 49 from the watch at 41: measured, under 25, better than ${w49.percentile} %`);
+ok(F.fitnessReport({ age: 41, sex: "m", vo2: 45 }).ageFloor && !F.fitnessReport({ age: 41, sex: "m", vo2: 41 }).ageFloor && F.fitnessReport({ age: 41, sex: "m", vo2: 41 }).fitnessAge === 34 && !F.fitnessReport({ age: 25, sex: "m", vo2: 42.4 }).ageFloor, "45 is under 25 (no age invented below the table); 41 is 34; exactly the 20–29 average is 25");
 // ---- nutrition: maintenance + training, the carb table holds, meals add up
 const bmr = 1821;
 const keepEasy = N.dayTargets({ bmr, weight: 89, dayType: "easy", km: 8 }), leanEasy = N.dayTargets({ bmr, weight: 89, dayType: "easy", km: 8, body: "lean" });
