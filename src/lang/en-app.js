@@ -276,7 +276,6 @@ export default {
   ", pause {rest}": ", rest {rest}",
   "Styrkedag. Kort og tungt, ingen løb.": "Strength day. Short and heavy, no running.",
   "Hviledag. Sov, spis, gå en tur.": "Rest day. Sleep, eat, go for a walk.",
-  "Justeret af trænerråd ({reason}).": "Adjusted by coach advice ({reason}).",
   "Original:": "Original:",
   "Skadesfase: {quality}. Stop ved smerte, der ændrer skridtet.": "Injury phase: {quality}. Stop at any pain that changes your stride.",
   "+ {name} i dag efter løbet:": "+ {name} today after the run:",
@@ -765,4 +764,9 @@ export default {
   "Belastning (ACWR): viser, om du øger hurtigere, end kroppen kan følge med.": "Load (ACWR): shows whether you are increasing faster than your body can keep up with.",
   "Med puls fra uret": "With heart rate from your watch",
   "Pulszoner, hvilepuls dag for dag og dagsform.": "Heart-rate zones, resting HR day by day and readiness.",
+  "+25 %-loft (snit af 3 uger {km} km)": "+25 % cap (3-week average {km} km)",
+  "+25 %-loft (sidste uge {km} km)": "+25 % cap (last week {km} km)",
+  "Justeret: {reason}": "Adjusted: {reason}",
+  "Ugen er sat til {km} km: højst 25 % over snittet af dine sidste 3 uger ({last} km). Den hårde session står som planlagt.": "The week is set to {km} km: at most 25 % above the average of your last 3 weeks ({last} km). The hard session stays as planned.",
+  "Ugen er sat til {km} km: højst 25 % over de {last} km, du løb i sidste uge. Den hårde session står som planlagt.": "The week is set to {km} km: at most 25 % above the {last} km you ran last week. The hard session stays as planned.",
 };

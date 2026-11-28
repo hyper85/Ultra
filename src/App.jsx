@@ -14,6 +14,7 @@ import { dayTargets, dayTypeOf, mealIdeas } from "./nutrition.js";
 import { StrengthSession, NutritionCard } from "./Strength.jsx";
 import { addLift } from "./lifts.js";
 import { readinessFor } from "./readiness.js";
+import { progressionCap, scaleWeek } from "./progression.js";
 import { parseQuick, speechCtor } from "./quicklog.js";
 import { quoteFor } from "./quotes.js";
 import { fitnessReport } from "./fitness.js";
@@ -1218,7 +1219,7 @@ export default function App() {
   const recWeek = !!curBase.recovery;
   const loadHigh = (lastA != null && lastA > 1.5) || (curA != null && curA > 1.5) || overKm;
   const trigger = !!(curBase.km > 0 && !curBase.isRace && ((loadHigh && !recWeek) || hrHigh));
-  const adjRow = useMemo(() => {
+  const acwrRow = useMemo(() => {
     if (!trigger) return null;
     const f = hrHigh ? 0.6 : 0.75;
     // A trigger that already held on Monday (last week's ACWR or km) cuts the whole week from Monday, so a day the
@@ -1262,9 +1263,50 @@ export default function App() {
     const km = days.reduce((x, y) => x + y, 0);
     const reason = hrHigh ? t("hvilepuls {hr}", { hr: hrNow }) : curA != null && curA > 1.5 ? t("ACWR {v} denne uge", { v: curA.toFixed(2) }) : lastA != null && lastA > 1.5 ? `ACWR ${lastA.toFixed(2)}` : t("{km} km mod {plan} planlagt", { km: lastLog.km, plan: lastRow.km });
     return { ...curBase, days, km, target: curBase.km, lng: ev[curBase.longDay] ? 0 : days[curBase.longDay ?? 5] || 0, sun: 0, quality: "Rolig – ingen hård session", qDay: null,
-      adjusted: { cap: cap ?? km, reason, acwr: curA != null && curA > 1.5 ? curA : lastA, original: curBase.days, originalKm: curBase.km, originalQuality: curBase.quality, from } };
+      adjusted: { kind: "acwr", label: t("Justeret af trænerråd ({reason})", { reason }), cap: cap ?? km, reason, acwr: curA != null && curA > 1.5 ? curA : lastA, original: curBase.days, originalKm: curBase.km, originalQuality: curBase.quality, from } };
   }, [trigger, recWeek, lastRow?.km, hrHigh, hrNow, lastA, curA, curBase, todayIdx, dayKm.join(","), lastLog?.km]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* Progression cap (progression.js): the week may be at most 25 % above what was actually RUN last week – a guard
+     that looks forward, where the ACWR rule above only reacts once the spike is in the log. Running km only (walks and
+     hikes counted as km by the "Tæl vandring og gang med" switch are taken out again). A missed week falls back to
+     the average of the last three weeks; weeks before the first logged run do not count, so a new user is never cut.
+     The whole week is adjusted from Monday; the hard session, event days and the race week stay as planned. */
+  const prog = useMemo(() => {
+    const hikes = {};
+    if (p.includeHikes) for (const a of Object.values(acts)) if (kind(a.type) === "hike" && a.km > 0) { const k = ymd(mondayOf(parseLocal(a.day))); hikes[k] = (hikes[k] || 0) + a.km; }
+    const runKm = (key) => Math.max(0, Math.round(((+log[key]?.km || 0) - (hikes[key] || 0)) * 10) / 10);
+    const first = Object.keys(log).filter((k) => +log[k]?.km > 0).sort()[0];
+    if (!first) return null;
+    const weeksBack = [1, 2, 3].map((n) => ymd(addDays(parseLocal(curBase.key), -7 * n))).filter((k) => k >= first);
+    if (!weeksBack.length || weeksBack[0] !== lastKey) return null;
+    const c = progressionCap({ planKm: curBase.km, lastActual: runKm(lastKey), recent: weeksBack.map(runKm), isRace: curBase.isRace });
+    if (!c) return null;
+    const ev = curBase.events || {};
+    const b2b = curBase.sun > 0 && curBase.longDay != null ? (curBase.longDay + 1) % 7 : null;
+    const sc = scaleWeek({ days: curBase.days, longDay: curBase.longDay, b2bDay: b2b, qDay: curBase.qDay != null && curBase.days[curBase.qDay] > 0 ? curBase.qDay : null, fixed: Object.keys(ev).map(Number), cap: c.cap });
+    return sc.km < curBase.km ? { ...c, days: sc.days, km: sc.km, b2b } : null;
+  }, [acts, log, p.includeHikes, curBase, lastKey]);
+  const progRow = useMemo(() => {
+    if (!prog) return null;
+    const dec = (n) => String(n).replace(".", getLang() === "da" ? "," : ".");
+    const reason = prog.basis === "avg3" ? t("+25 %-loft (snit af 3 uger {km} km)", { km: dec(prog.avg) }) : t("+25 %-loft (sidste uge {km} km)", { km: dec(prog.lastActual) });
+    const ev = curBase.events || {};
+    return { ...curBase, days: prog.days, km: prog.km, target: curBase.km, lng: ev[curBase.longDay] ? curBase.lng : prog.days[curBase.longDay ?? 5] || 0, sun: prog.b2b != null ? prog.days[prog.b2b] : 0,
+      adjusted: { kind: "progression", label: t("Justeret: {reason}", { reason }), cap: prog.cap, basis: prog.basis, lastActual: prog.lastActual, avg: prog.avg, reason, original: curBase.days, originalKm: curBase.km, originalQuality: curBase.quality, from: 0 } };
+  }, [prog, curBase]);
+  // Both rules at once: the lower week wins.
+  const adjRow = acwrRow && progRow ? (progRow.km < acwrRow.km ? progRow : acwrRow) : acwrRow || progRow;
   const cur = adjRow && !showOriginal ? adjRow : curBase;
+  // The progression cap is kept in the log for the week (log[week].adjusted, reason "progression") so the history, the
+  // other device and the AI coach see why the week was lower; it is removed again when the cap no longer applies.
+  useEffect(() => {
+    if (!ready) return;
+    const l = logRef.current || {}; const has = l[curBase.key]?.adjusted?.reason === "progression" ? l[curBase.key].adjusted : null;
+    const want = adjRow?.adjusted.kind === "progression" ? { reason: "progression", cap: adjRow.adjusted.cap, basis: adjRow.adjusted.basis, lastKm: adjRow.adjusted.lastActual, originalKm: curBase.km, km: adjRow.km } : null;
+    if (JSON.stringify(has) === JSON.stringify(want)) return;
+    const week = { ...(l[curBase.key] || {}) }; if (want) week.adjusted = want; else delete week.adjusted;
+    const next = { ...l }; if (Object.keys(week).length) next[curBase.key] = week; else delete next[curBase.key];
+    saveLog(next);
+  }, [ready, curBase.key, curBase.km, adjRow?.km, adjRow?.adjusted.kind, adjRow?.adjusted.cap]); // eslint-disable-line react-hooks/exhaustive-deps
   // Strength this week: the coach's fixed sessions, or the app's program dosed by phase, body goal and equipment.
   // One generator for every week: the week number rotates the exercises. On the coach plan the sessions are the trail
   // pair (A legs, B back + core) and keep the coach's day letters (B Tuesday, A Wednesday) via coachOrder().
@@ -1342,7 +1384,7 @@ export default function App() {
       return `${dn} ${parseLocal(day).getDate()}/${parseLocal(day).getMonth() + 1}: ${done.length ? done.join(" | ") + (ev ? ` (★ ${ev.name})` : "") : future ? `(${planned})` : `– (${planned})`}`;
     });
     const well = [l.rpe ? `RPE ${l.rpe}${l.rpeAuto ? "~" : ""}` : null, l.hr ? t("hvilepuls {n}", { n: l.hr }) : null, l.sleep ? t("søvn {h} t", { h: num(l.sleep) }) : null, l.wt ? t("vægt {n} kg", { n: num(l.wt) }) : null, a ? `ACWR ${num(a.v, 2)}${a.est ? "~" : ""}` : null].filter(Boolean).join(" · ");
-    const notes = [r.key === cur.key && adjRow ? `${t("Trænerråd")}: ${adjRow.adjusted.reason}` : null, r.recovery ? t("Restitution efter {name}", { name: r.recovery.after }) : null, ...Object.values(r.events || {}).map((e) => `★ ${e.name}${e.km ? ` ${e.km} km` : ""}`), ...(r.sched || []).map((d, i) => (d?.note ? `${DAYS[i]}: ${d.note}` : null))].filter(Boolean);
+    const notes = [r.key === cur.key && adjRow ? (adjRow.adjusted.kind === "progression" ? adjRow.adjusted.label : `${t("Trænerråd")}: ${adjRow.adjusted.reason}`) : null, r.recovery ? t("Restitution efter {name}", { name: r.recovery.after }) : null, ...Object.values(r.events || {}).map((e) => `★ ${e.name}${e.km ? ` ${e.km} km` : ""}`), ...(r.sched || []).map((d, i) => (d?.note ? `${DAYS[i]}: ${d.note}` : null))].filter(Boolean);
     return [head, tot, "", ...lines, "", well, notes.length ? `${t("Noter")}: ${notes.join("; ")}` : null].filter((x) => x != null).join("\n");
   };
   const [sendMsg, setSendMsg] = useState(null);
@@ -1385,7 +1427,8 @@ export default function App() {
   const rest = qState !== "ahead" && lState === "done" ? t("Resten af ugen roligt") : null;
   let advice = [qText, lText, rest].filter(Boolean).join(" · ") + ".";
   let warn = false;
-  if (adjRow) { advice = t("Trænerråd ({reason}): ugen er skåret ned til {km} km. Kun roligt, puls under {hr}.", { reason: adjRow.adjusted.reason, km: adjRow.km, hr: hrCap70 }); warn = true; }
+  if (adjRow && adjRow.adjusted.kind === "progression") advice = adjRow.adjusted.basis === "avg3" ? t("Ugen er sat til {km} km: højst 25 % over snittet af dine sidste 3 uger ({last} km). Den hårde session står som planlagt.", { km: adjRow.km, last: adjRow.adjusted.avg }) : t("Ugen er sat til {km} km: højst 25 % over de {last} km, du løb i sidste uge. Den hårde session står som planlagt.", { km: adjRow.km, last: adjRow.adjusted.lastActual });
+  else if (adjRow) { advice = t("Trænerråd ({reason}): ugen er skåret ned til {km} km. Kun roligt, puls under {hr}.", { reason: adjRow.adjusted.reason, km: adjRow.km, hr: hrCap70 }); warn = true; }
   else if (cur.recovery) advice = t("Restitution efter {name}: {km} km, kun roligt. {acwr}", { name: cur.recovery.after, km: cur.km, hr: hrCap70, acwr: loadHigh ? t("Høj ACWR ({v}) er ventet efter eventet.", { v: Math.max(lastA || 0, curA || 0).toFixed(2) }) : "" });
   else if (cur.unplaced >= 3) { advice = t('Din hverdag giver plads til {km} af de {target} km, planen gerne vil have i denne uge. Enten åbner du en dag mere under "Din hverdag", eller også accepterer du de {km} km – det er ikke en fejl at leve et normalt liv.', { km: cur.km, target: cur.target }); warn = true; }
   if (lastIdx != null && plan.rows[lastIdx].key === lastKey && !adjRow && !cur.recovery) { // only last week, not one further back
@@ -1813,7 +1856,7 @@ export default function App() {
                 {!v && !raceDay && !ev && lift && !session && <div className="today-sub">{strengthPlan.note || t("Styrkedag. Kort og tungt, ingen løb.")}</div>}
                 {!v && !lift && !raceDay && !ev && <div className="today-sub">{t("Hviledag. Sov, spis, gå en tur.")}</div>}
                 {!v && !lift && !raceDay && !ev && tomorrow && <div className="today-sub muted">{t("I morgen: {what}", { what: tomorrow })}</div>}
-                {adjRow && !showOriginal && adjRow.adjusted.original[ti] !== v && <div className="today-sub" style={{ color: "var(--amber)" }}>{t("Justeret af trænerråd ({reason}).", { reason: adjRow.adjusted.reason })} {t("Original:")} {adjRow.adjusted.original[ti] || t("hvile")}{adjRow.adjusted.original[ti] ? " km" : ""}.</div>}
+                {adjRow && !showOriginal && adjRow.adjusted.original[ti] !== v && <div className="today-sub" style={{ color: "var(--amber)" }}>{adjRow.adjusted.label}. {t("Original:")} {adjRow.adjusted.original[ti] || t("hvile")}{adjRow.adjusted.original[ti] ? " km" : ""}.</div>}
                 {v > 0 && p.injury === "injured" && cur.phase === "Genopbygning" && <div className="today-sub" style={{ color: "var(--amber)" }}>{t("Skadesfase: {quality}. Stop ved smerte, der ændrer skridtet.", { quality: sessionName(cur.quality) })}</div>}
                 {v > 0 && lift && session && <div className="today-also"><b>{t("+ {name} i dag efter løbet:", { name: session.name })}</b><ul>{session.exercises.map((e, k) => <li key={k}>{e.label || e.name}</li>)}</ul>{liftProps.onLift && <details className="ex-how lift-log"><summary>{t("Log kg")}</summary><StrengthSession session={session} compact showHow={false} {...liftProps} /></details>}</div>}
                 {d.note && <div className="today-note">{d.note}</div>}
@@ -2148,7 +2191,7 @@ export default function App() {
             {coachOfferBox}
             {adjRow && (
               <div className="adj-badge">
-                <span>{showOriginal ? t("Original plan · {km} km", { km: curBase.km }) : t("Justeret af trænerråd ({reason})", { reason: adjRow.adjusted.reason })}</span>
+                <span>{showOriginal ? t("Original plan · {km} km", { km: curBase.km }) : adjRow.adjusted.label}</span>
                 <button type="button" className="btn ghost" onClick={() => setShowOriginal((s) => !s)}>{showOriginal ? t("Vis justeret") : t("Vis original")}</button>
               </div>
             )}
