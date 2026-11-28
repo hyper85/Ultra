@@ -1,6 +1,6 @@
 /* Weekly scan 1: easy pace without heart rate, walking named on the plan tile, a quiet rest-day button with tomorrow's
    session. node tests/weekly1.mjs */
-import { openApp, mk, check } from "./seed.mjs";
+import { openApp, mk, check, steady } from "./seed.mjs";
 const { ok, done } = check();
 const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then(() => page.waitForTimeout(250));
 // runs without heart rate still give an estimated easy pace
@@ -35,7 +35,7 @@ const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then((
   const sub = (await page.locator(".today").innerText()).replace(/\n/g, " ");
   ok(/I morgen: Styrke B · Ryg og core/.test(sub), `tomorrow line: ${sub.match(/I morgen:[^|]*/)?.[0]}`);
   await browser.close();
-  const b = await openApp({ lang: "da", width: 390, at: "2026-10-30T07:00:00" }); // Friday rest → Saturday long run
+  const b = await openApp({ lang: "da", width: 390, at: "2026-10-30T07:00:00", logPatch: steady }); // Friday rest → Saturday long run
   const s2 = (await b.page.locator(".today").innerText()).replace(/\n/g, " ");
   ok(/I morgen: Lang tur 26 km/.test(s2), `Friday: ${s2.match(/I morgen:[^|]*/)?.[0]}`);
   await b.browser.close();
