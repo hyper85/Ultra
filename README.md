@@ -50,6 +50,21 @@ Mere → Nulstil → "Slet historik" sletter ture, ugelog og daglig hvilepuls og
 før den dag kommer ikke ind igen – hverken ved genindlæsning, Strava, Garmin eller filimport. "Tillad ældre ture igen"
 fjerner grænsen. Profil, plan og indstillinger bliver stående.
 
+## Progressionsloft: højst 25 % over sidste uge
+
+ACWR-reglen reagerer, når belastningen allerede er steget. Progressionsloftet ser fremad: ugen må højst være 25 % over
+de km, du faktisk løb ugen før (kun løb, ikke gang). Er planen højere, skæres ugen ned til loftet.
+
+- Loftet er aldrig under 30 km.
+- Løb du under halvdelen af ugens plan i sidste uge (sygdom, rejse), bruges snittet af de sidste tre uger i stedet.
+- Er der ikke logget løb i tre uger, er der intet loft. Løbsugen røres aldrig.
+- Lette uger og nedtrapning følger samme regel: loftet sænker kun en uge, det hæver den aldrig.
+- Først kortes den lange tur og back-to-back (den lange tur bliver mindst 70 % af planen), derefter de rolige dage
+  (mindst 4 km pr. dag). Den hårde session står som planlagt, og ingen løbedag fjernes.
+- Gælder både loftet og trænerrådet (ACWR), vinder den laveste uge.
+
+Ugekortet viser "Justeret: +25 %-loft (sidste uge X km)" med "Vis original".
+
 ## Styrkelog, Dagsform, ugens gennemgang, rekorder og hurtig log
 
 - **Styrkelog.** På en styrkedag har hver øvelse med vægt et kg-felt. Feltet viser, hvad du løftede sidst, foreslår næste

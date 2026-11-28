@@ -49,8 +49,12 @@ const run = async ({ local, cloud, seen, pending = M.emptyPending() }) => {
   return { browser, page, pushes, errors };
 };
 const typeWeight = async (page, v) => { const inp = page.locator(".week-panel .weekfields input").nth(3); await inp.fill(String(v)); await page.waitForTimeout(2500); };
-const localData = () => ({ profile: { ...base, restHR: 52 }, log: { ...log, [W]: { km: 20 } }, activities: { ...acts } });
-const laptopRow = (at, extra = {}) => ({ user_id: user.id, profile: { ...base, restHR: 49 }, log: { ...log, [W]: { km: 20, rpe: 5 } }, activities: { ...acts, [`2026-11-10-Run`]: mk("2026-11-10", 8, 48, "Run"), ...extra }, updated_at: new Date(at).toISOString() });
+// Last week (by the real clock) has a normal week in both copies, so the progression cap does not adjust this week:
+// an adjustment is stored in the log and pushed, which is not what this test is about.
+const prevW = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
+const lastWeek = prevW === W ? {} : { [prevW]: { km: 70, rpe: 5 } };
+const localData = () => ({ profile: { ...base, restHR: 52 }, log: { ...log, ...lastWeek, [W]: { km: 20 } }, activities: { ...acts } });
+const laptopRow = (at, extra = {}) => ({ user_id: user.id, profile: { ...base, restHR: 49 }, log: { ...log, ...lastWeek, [W]: { km: 20, rpe: 5 } }, activities: { ...acts, [`2026-11-10-Run`]: mk("2026-11-10", 8, 48, "Run"), ...extra }, updated_at: new Date(at).toISOString() });
 { // 1. the cloud changed while the phone was away (no changes on the phone): the phone takes the cloud row
   const cloud = { row: laptopRow(T2) };
   const { browser, page, pushes, errors } = await run({ local: localData(), cloud, seen: T1 });
