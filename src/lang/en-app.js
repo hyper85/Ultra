@@ -756,4 +756,13 @@ export default {
   "Ny rekord": "New record",
   "sidst {kg}": "last {kg}",
   "samme vægt to gange: prøv {kg}": "same weight twice: try {kg}",
+  "Det kommer her": "Coming here",
+  "Når du logger kg": "When you log kg",
+  "Fremgang pr. øvelse, fra første til seneste vægt.": "Progress per exercise, from the first to the latest weight.",
+  "Efter første tur": "After your first run",
+  "Ugens km mod planen, din længste tur og dine rekorder.": "The week's km against the plan, your longest run and your records.",
+  "Efter to uger": "After two weeks",
+  "Belastning (ACWR): viser, om du øger hurtigere, end kroppen kan følge med.": "Load (ACWR): shows whether you are increasing faster than your body can keep up with.",
+  "Med puls fra uret": "With heart rate from your watch",
+  "Pulszoner, hvilepuls dag for dag og dagsform.": "Heart-rate zones, resting HR day by day and readiness.",
 };

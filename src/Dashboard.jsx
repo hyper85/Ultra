@@ -128,6 +128,12 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
   const counted = (a) => { const k = kind(a.type); return k === "run" || (includeHikes && k === "hike"); };
   const runs = Object.values(acts).filter(counted);
   const curLog = log[cur.key] || {};
+  // A new user (no runs, nothing logged) gets one tile and a short "what comes here" list instead of five dashes.
+  const isNew = runs.length === 0 && !Object.values(log || {}).some((l) => l?.km > 0);
+  // The fitness age needs something measured: VO2 max from the watch, or at least five runs with heart rate. From the
+  // two profile numbers alone (resting HR and a max HR that is usually the age formula) it told every new user with a
+  // low resting HR "under 20, elite" before they had logged a single run.
+  const fitnessBased = !!fitness?.measured || runs.filter((a) => a.hr > 0).length >= 5;
   const upTo = plan.rows.filter((r) => r.key <= cur.key);
   const weekLabel = (r) => t("U{i}", { i: r.i });
   const shown = upTo.slice(-16).map((r) => ({ key: r.key, label: weekLabel(r), plan: r.km, ran: log[r.key]?.km || 0, deload: r.deload, acwr: acwrFor(r.key)?.v ?? null }));
@@ -163,6 +169,7 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
       <div className="tiles">
         {strengthWeek ? <Tile label={t("Denne uge")} value={strengthWeek.done} unit={` / ${tn(strengthWeek.n, "1 styrkepas", "{n} styrkepas")}`} sub={t("uge {i}", { i: cur.i })} />
           : <Tile label={t("Denne uge")} value={curLog.km || 0} unit={` / ${cur.km} km`} sub={plan.rolling ? (pct != null ? t("{pct} % af planen · uge {i}", { pct, i: cur.i }) : t("uge {i}", { i: cur.i })) : pct != null ? t("{pct} % af planen · uge {i} af {n}", { pct, i: cur.i, n: plan.weeks }) : t("uge {i} af {n}", { i: cur.i, n: plan.weeks })} />}
+        {!isNew && <>
         <Tile label={t("Snit sidste 4 uger")} value={last4.length ? Math.round(mean(last4)) : "–"} unit={` ${t("km/uge")}`} sub={last4.length ? tn(last4.length, "1 uge med data", "{n} uger med data") : t("log en uge først")} />
         {(() => { const a = weekYoung && acwrLast ? acwrLast : acwr; const label = weekYoung && acwrLast ? t("ACWR, uge {i}", { i: lastDone.i }) : t("ACWR nu"); const rec = cur.recovery; const verdict = a ? (a.v > 1.5 && rec ? t("Højt, men ventet efter {name}", { name: rec.after }) : a.v > 1.5 ? t("Rødt: skær ned, ingen hårde pas") : a.v > 1.3 ? t("Gult: hold igen") : a.v >= 0.8 ? t("Grønt: belastningen passer") : t("Lavt: der er plads")) + (a.est ? ` · ${t("estimat")}` : "") : t("kommer, når ugen har km og RPE"); return (
           <Tile onClick={loadRows.filter((r) => r.v != null).length >= 2 ? () => document.getElementById("chart-acwr")?.scrollIntoView({ behavior: "smooth", block: "start" }) : undefined} title={loadRows.filter((r) => r.v != null).length >= 2 ? t("Se grafen") : undefined} label={label} value={a ? a.v.toFixed(2) : "–"} sub={weekYoung && acwrLast ? `${verdict} · ${t("denne uge er i gang")}` : verdict} cls={a && a.v > 1.5 && rec ? "warn" : acwrClass(a?.v)} />); })()}
@@ -171,9 +178,21 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
         {!strengthWeek && <Tile label={t("Planen indtil nu")} value={done.length ? `${Math.round((ranToDate / Math.max(1, planKmToDate)) * 100)} %` : "–"} sub={done.length ? t("{ran} af {plan} km i alt · uge for uge: {hit} på planen", { ran: Math.round(ranToDate), plan: Math.round(planKmToDate), hit }) + (over ? t(", {n} over", { n: over }) : "") + (under ? t(", {n} under", { n: under }) : "") + (hikeKmDone >= 5 ? t(" · heraf {km} km gang", { km: Math.round(hikeKmDone) }) : "") : t("første uge er i gang")} cls={rated.length && hit === 0 && over > 0 ? "warn" : ""} />}
         {hasRace && p.raceKm > 0 && (() => { const pace = insights.summary.racePaceMinKm; const basis = insights.summary.racePaceBasis; const min = predictFinish({ km: p.raceKm, vert: p.raceVert || 0, easyPaceMinKm: pace, level: p.level || 2 }); return (
           <Tile label={t("Prognose")} value={fmtTime(min)} sub={`${p.raceGoal ? t("dit mål {goal} · ", { goal: p.raceGoal }) : ""}${stopMin(+p.raceKm) ? t("inkl. ca. {n} min i depoter · ", { n: stopMin(+p.raceKm) }) : ""}${basis?.kind === "long" ? t("ud fra dine {n} lange ture de sidste 8 uger", { n: basis.n }) : pace ? (insights.summary.easyPaceEst ? t("ud fra dit tempo (uden puls)") : t("ud fra dit rolige tempo")) : t("standardtempo, indtil loggen har rolige ture")}`} onClick={onRaceDay} title={onRaceDay ? t("Åbn Løbsdag") : undefined} />); })()}
-        {fitness && <Tile label={t("Fitnessalder")} value={fitness.ageFloor ? t("under 20") : fitness.fitnessAge} unit={fitness.ageFloor ? "" : ` ${t("år")}`} sub={t("VO2 max {vo2}{est} · {cat}, bedre end {pct} %", { vo2: fitness.vo2, est, cat: category.toLowerCase(), pct: fitness.percentile })} cls={fitness.percentile >= 50 ? "good" : ""} />}
+        {fitness && fitnessBased && <Tile label={t("Fitnessalder")} value={fitness.ageFloor ? t("under 20") : fitness.fitnessAge} unit={fitness.ageFloor ? "" : ` ${t("år")}`} sub={t("VO2 max {vo2}{est} · {cat}, bedre end {pct} %", { vo2: fitness.vo2, est, cat: category.toLowerCase(), pct: fitness.percentile })} cls={fitness.percentile >= 50 ? "good" : ""} />}
         {latest(vo2) != null && !fitness?.measured && <Tile label="VO2 max" value={latest(vo2)} sub={t("fra dit ur")} />}
+        </>}
       </div>
+      {isNew && (
+        <div className="panel" id="soon">
+          <h2 style={{ margin: 0 }}>{t("Det kommer her")}</h2>
+          <ul className="soon">
+            {strengthWeek ? <li><b>{t("Når du logger kg")}</b><span>{t("Fremgang pr. øvelse, fra første til seneste vægt.")}</span></li>
+              : <li><b>{t("Efter første tur")}</b><span>{t("Ugens km mod planen, din længste tur og dine rekorder.")}</span></li>}
+            {!strengthWeek && <li><b>{t("Efter to uger")}</b><span>{t("Belastning (ACWR): viser, om du øger hurtigere, end kroppen kan følge med.")}</span></li>}
+            <li><b>{t("Med puls fra uret")}</b><span>{t("Pulszoner, hvilepuls dag for dag og dagsform.")}</span></li>
+          </ul>
+        </div>
+      )}
 
       <div className="dash-grid">
         {(() => { const rec = records(acts, { includeHikes }); if (rec.n < 3) return null; const eq = equivalents(acts, { today: todayStr }); const yr = (d) => parseLocal(d).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "2-digit" }); return (

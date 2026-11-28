@@ -124,4 +124,30 @@ const strength = { coachMode: false, mode: "strength", style: "hybrid", gear: "g
   ok(a.errors.length === 0, `no errors ${a.errors.join(";")}`);
   await a.browser.close();
 }
+// ---- a new user's Fremskridt: one tile and what will come, no invented fitness age
+{
+  const own = { coachMode: false, mode: "fitness", raceDate: "", raceKm: "", raceName: "", startDate: "2026-10-05", restHR: 48, maxHR: 189, age: 34, sched: { A: wk, B: wk } };
+  const a = await openApp({ lang: "da", empty: true, patch: own });
+  await tab(a.page, 2); await a.page.locator("#soon").waitFor({ timeout: 5000 }).catch(() => {});
+  let x = await body(a.page);
+  ok(/Ingen ture endnu/.test(x) && /Det kommer her/i.test(x) && /Efter første tur/.test(x) && /Denne uge 0 \//.test(x), "new user: Fremskridt says what will come and when");
+  ok(!/Fitnessalder|VO2|under 20|ACWR nu|Snit sidste 4 uger|Planen indtil nu/.test(x) && await noScroll(a.page), "new user: no fitness age from two profile numbers, no tiles of dashes");
+  ok(a.errors.length === 0, `no errors ${a.errors.join(";")}`);
+  await a.browser.close();
+  // runs without heart rate: the tiles come, the fitness age still waits for something measured
+  const noHr = Object.fromEntries(["2026-10-01", "2026-10-03", "2026-10-05", "2026-10-06", "2026-10-07"].map((d2) => { const r = { ...mk(d2, 6, 38, "Run"), hr: null }; return [r.id, r]; }));
+  const b = await openApp({ lang: "da", empty: true, extraActs: noHr, patch: own });
+  await tab(b.page, 2); await b.page.locator("#records").waitFor({ timeout: 5000 }).catch(() => {});
+  x = await body(b.page);
+  ok(/Længste tur, 4 uger 6 km/.test(x) && !/Det kommer her/i.test(x) && !/Fitnessalder/.test(x), "runs without heart rate: tiles shown, still no fitness age");
+  await b.browser.close();
+  const c = await openApp({ lang: "da" });
+  await tab(c.page, 2); await c.page.locator("#records").waitFor({ timeout: 5000 }).catch(() => {});
+  ok(/Fitnessalder/.test(await body(c.page)), "nine runs with heart rate: the fitness age is shown as before");
+  await c.browser.close();
+  const e = await openApp({ lang: "en", empty: true, patch: own });
+  await tab(e.page, 2); await e.page.locator("#soon").waitFor({ timeout: 5000 }).catch(() => {});
+  ok(/Coming here/i.test(await body(e.page)) && /After your first run/.test(await body(e.page)), "English: Coming here");
+  await e.browser.close();
+}
 done();
