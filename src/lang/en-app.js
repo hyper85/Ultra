@@ -746,7 +746,6 @@ export default {
   "Det kan du løbe": "What you can run",
   "Halvmaraton": "Half marathon",
   "Maraton": "Marathon",
-  "Anslået ud fra din bedste tur de sidste 12 uger ({km} km på {time}, {d}). Løber du sjældent hurtigt, kan du mere.": "Estimated from your best run of the last 12 weeks ({km} km in {time}, {d}). If you rarely run fast, you can do more.",
   "Styrke, kg": "Strength, kg",
   "første → seneste": "first → latest",
   "1 tur": "1 run",
@@ -773,4 +772,6 @@ export default {
   "Justeret: {reason}": "Adjusted: {reason}",
   "Ugen er sat til {km} km: højst 25 % over snittet af dine sidste 3 uger ({last} km). Den hårde session står som planlagt.": "The week is set to {km} km: at most 25 % above the average of your last 3 weeks ({last} km). The hard session stays as planned.",
   "Ugen er sat til {km} km: højst 25 % over de {last} km, du løb i sidste uge. Den hårde session står som planlagt.": "The week is set to {km} km: at most 25 % above the {last} km you ran last week. The hard session stays as planned.",
+  "Anslået ud fra dine hurtigste ture det seneste år. Løber du sjældent hurtigt, kan du mere.": "Estimated from your fastest runs of the past year. If you rarely run fast, you can do more.",
+  "fra {km} km · {d}": "from {km} km · {d}",
 };

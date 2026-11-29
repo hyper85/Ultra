@@ -895,3 +895,4 @@ h1.today-date { font-family: inherit; font-size: 14px; font-weight: 600; text-tr
 .soon { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
 .soon li { display: grid; gap: 2px; padding-left: 12px; border-left: 2px solid var(--line); }
 .soon li span { color: var(--muted); font-size: 14px; }
+.equiv small { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

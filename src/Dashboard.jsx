@@ -206,8 +206,8 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
             </dl>
             {eq && <>
               <h3 className="sub" style={{ margin: "14px 0 6px" }}>{t("Det kan du løbe")}</h3>
-              <div className="equiv">{eq.rows.map((r) => <div key={r.km}><span className="muted">{r.km === 21.1 ? t("Halvmaraton") : r.km === 42.2 ? t("Maraton") : `${r.km} km`}</span><b>{fmtRaceTime(r.min)}</b></div>)}</div>
-              <p className="muted" style={{ margin: "8px 0 0" }}>{t("Anslået ud fra din bedste tur de sidste 12 uger ({km} km på {time}, {d}). Løber du sjældent hurtigt, kan du mere.", { km: eq.basis.km, time: fmtRaceTime(eq.basis.min), d: fmtDay(eq.basis.day) })}</p>
+              <div className="equiv">{eq.rows.map((r) => <div key={r.km}><span className="muted">{r.km === 21.1 ? t("Halvmaraton") : r.km === 42.2 ? t("Maraton") : `${r.km} km`}</span><b>{fmtRaceTime(r.min)}</b><small className="muted">{t("fra {km} km · {d}", { km: r.basis.km, d: fmtDay(r.basis.day) })}</small></div>)}</div>
+              <p className="muted" style={{ margin: "8px 0 0" }}>{t("Anslået ud fra dine hurtigste ture det seneste år. Løber du sjældent hurtigt, kan du mere.")}</p>
             </>}
           </div>); })()}
         {(() => { const rows = liftProgress(p.lifts).slice(0, 8); if (!rows.length) return null; return (
