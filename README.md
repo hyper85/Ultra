@@ -50,6 +50,16 @@ Mere → Nulstil → "Slet historik" sletter ture, ugelog og daglig hvilepuls og
 før den dag kommer ikke ind igen – hverken ved genindlæsning, Strava, Garmin eller filimport. "Tillad ældre ture igen"
 fjerner grænsen. Profil, plan og indstillinger bliver stående.
 
+## Km-effort: højdemeter tæller som km
+
+Km-effort = km + højdemeter / 100. 100 højdemeter svarer cirka til 1 km fladt, så 6,05 km med 362 m+ er 9,67 km-effort.
+Det gælder kun løb: gang og vandring beholder deres km, og en løbebåndstur uden stigning er lig sine km.
+
+- Ugekortet, "Denne uge", "Snit sidste 4 uger" og Log viser km-effort ved siden af km, fx "49 km · 56 km-effort",
+  når ugen har højdemeter. En flad uge vises som før.
+- Belastningen (ACWR) og progressionsloftet regner i km-effort, så en bakket uge tæller som den belastning, den var.
+- Planens km-mål er stadig almindelige km.
+
 ## Progressionsloft: højst 25 % over sidste uge
 
 ACWR-reglen reagerer, når belastningen allerede er steget. Progressionsloftet ser fremad: ugen må højst være 25 % over
@@ -76,7 +86,8 @@ Ugekortet viser "Justeret: +25 %-loft (sidste uge X km)" med "Vis original".
 - **Ugens gennemgang.** Under Træner ser AI-træneren på sidste uge: hvad gik godt, hvad skal justeres, og ét fokus for
   denne uge. Gennemgangen gemmes på enheden for den uge.
 - **Rekorder.** Fremskridt viser længste tur, største uge, mest stigning og hurtigste tur over 5 km. "Det kan du løbe"
-  anslår 5 km, 10 km, halvmaraton og maraton med Riegels formel ud fra din bedste tur de sidste 12 uger.
+  anslår 5 km, 10 km, halvmaraton og maraton med Riegels formel ud fra dine hurtigste ture det seneste år. Hver
+  distance bruger den tur, der giver den bedste tid, så estimatet aldrig er langsommere end en tid, du faktisk har løbet.
 - **Hurtig log.** I log-formularen kan du skrive "8 km på 48 min, hårdt" eller trykke på mikrofonen og sige det. Appen
   udfylder felterne, og du gemmer selv. Mikrofonen bruger browserens talegenkendelse; i Chrome sendes lyden til Googles
   tjeneste, så skriv i stedet, hvis du ikke vil det.

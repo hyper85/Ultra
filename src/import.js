@@ -498,6 +498,13 @@ export const rpeFromHR = (hr, maxHR, restHR) => {
   return pct < 0.65 ? 3 : pct < 0.72 ? 4 : pct < 0.78 ? 5 : pct < 0.84 ? 6 : pct < 0.9 ? 7 : 8;
 };
 
+/* km-effort: climb counts as distance – 100 m of ascent ≈ 1 km on the flat, the trail runner's rule of thumb.
+   Runs only: a walk or hike keeps its plain km, and a treadmill run without ascent equals its km.
+   6.05 km with 362 m+ = 9.67 km-effort. */
+export const kmEffort = (a) => { const km = +a?.km || 0; return kind(a?.type) === "run" && a.vert > 0 ? Math.round((km + a.vert / 100) * 100) / 100 : km; };
+// The same for a week in the log: the km shown plus the week's climb on runs / 100 (null when the week has no km).
+export const weekEffort = (l) => (l && +l.km > 0 ? Math.round((+l.km + (+l.vert > 0 ? +l.vert / 100 : Math.max(0, (+l.ekm || 0) - +l.km))) * 10) / 10 : null);
+
 // Group counted activities by the Monday of their week.
 export const weeklyTotals = (acts, { includeHikes = false, maxHR, restHR } = {}) => {
   const weeks = {};
@@ -506,7 +513,7 @@ export const weeklyTotals = (acts, { includeHikes = false, maxHR, restHR } = {})
     const key = ymd(mondayOf(parseLocal(a.day)));
     const w = weeks[key] || (weeks[key] = { km: 0, min: 0, n: 0, rpeW: 0, rpeT: 0, xmin: 0, xn: 0, xload: 0, vert: 0 });
     if (k === "run" || (includeHikes && k === "hike")) {
-      w.km += a.km; w.n++; w.min += a.min || 0; w.vert += a.vert || 0;
+      w.km += a.km; w.n++; w.min += a.min || 0; if (k === "run") w.vert += a.vert || 0; // climb on runs only: a hike counted as km keeps its plain km (kmEffort)
       const rpe = a.rpe || rpeFromHR(a.hr, maxHR, restHR);
       if (rpe) { const wgt = a.min || a.km * 6; w.rpeW += rpe * wgt; w.rpeT += wgt; }
     } else if (a.min > 0) {
@@ -515,7 +522,7 @@ export const weeklyTotals = (acts, { includeHikes = false, maxHR, restHR } = {})
       w.xmin += a.min; w.xn++; w.xload += a.min * (a.rpe || rpeFromHR(a.hr, maxHR, restHR) || (k === "strength" ? 6 : 4));
     }
   }
-  // Effort km: climb counts as distance (100 m ≈ 1 km), the trail runner's rule of thumb; used for the week's load.
+  // km-effort for the week = km + climb on runs / 100 (the sum of kmEffort over the week); used for the week's load.
   for (const [key, w] of Object.entries(weeks)) { w.km = Math.round(w.km * 10) / 10; w.vert = Math.round(w.vert); w.ekm = Math.round((w.km + w.vert / 100) * 10) / 10; w.rpe = w.rpeT ? Math.round(w.rpeW / w.rpeT) : null; w.xload = Math.round(w.xload); if (!w.n && !w.xn) delete weeks[key]; }
   return weeks;
 };

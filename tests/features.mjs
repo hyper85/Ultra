@@ -38,9 +38,12 @@ const noScroll = (page) => page.evaluate(() => document.documentElement.scrollWi
   const rec = records(A);
   ok(rec.longest.km === 24 && rec.week.km === 42 && rec.week.key === "2026-08-31" && rec.vert.m === 620 && Math.abs(rec.fastest.pace - 5.2) < 0.01 && rec.n === 4, `records: longest ${rec.longest.km}, week ${rec.week.km}, vert ${rec.vert.m}, fastest ${rec.fastest.pace.toFixed(2)} (a 6 km in 2 min is a GPS error; the walk is not a run)`);
   const eq = equivalents(A, { today: "2026-10-08" });
-  ok(eq.basis.km === 10 && eq.rows.map((x) => x.km).join() === "5,10,21.1,42.2" && Math.abs(eq.rows[1].min - 52) < 0.01 && Math.abs(eq.rows[0].min - riegel(52, 10, 5)) < 0.01 && eq.rows[2].min > 52 * 2.11, "equivalents: Riegel from the best run of the last 12 weeks");
-  ok(equivalents(A, { today: "2027-03-01" }) === null && equivalents({}, { today: "2026-10-08" }) === null && fmtRaceTime(24.6) === "24:36" && fmtRaceTime(112.2) === "1:52:12", "equivalents: nothing from old or missing runs; times with seconds");
-
+  ok(eq.rows.map((x) => x.km).join() === "5,10,21.1,42.2" && eq.rows[1].basis.km === 10 && Math.abs(eq.rows[1].min - 52) < 0.01 && Math.abs(eq.rows[0].min - riegel(52, 10, 5)) < 0.01 && eq.rows[3].basis.km === 10 && eq.rows.every((r) => r.basis.km >= r.km / 5 && r.basis.km <= r.km * 2), "equivalents: Riegel per distance from the run that gives its best time (here the fast 10 km for all four), never from a run under a fifth or over twice the distance");
+  // an easy 8 km last week must not hide a 5 km in 24:00 from July: the estimate is never slower than a time actually run
+  const B = Object.fromEntries([mk("2026-07-24", 5, 24, "Run"), mk("2026-11-25", 8, 44, "Run"), mk("2026-11-10", 12, 70, "Run")].map((a) => [a.id, a]));
+  const eb = equivalents(B, { today: "2026-11-29" });
+  ok(Math.abs(eb.rows[0].min - 24) < 0.01 && eb.rows[0].basis.day === "2026-07-24" && fmtRaceTime(eb.rows[1].min) === "50:02" && eb.rows[3].basis.day === "2026-11-10", `a 5 km in 24:00 four months ago: 5 km ${fmtRaceTime(eb.rows[0].min)}, 10 km ${fmtRaceTime(eb.rows[1].min)}; the marathon needs a run of 8.4 km or more (the 12 km)`);
+  ok(equivalents(A, { today: "2028-03-01" }) === null && equivalents({}, { today: "2026-10-08" }) === null && fmtRaceTime(24.6) === "24:36" && fmtRaceTime(112.2) === "1:52:12", "equivalents: nothing from runs over a year old or missing; times with seconds");
   const q = (s) => JSON.stringify(parseQuick(s));
   ok(q("8 km på 48 min, føltes tungt") === '{"type":"Run","km":8,"min":48,"rpe":7}' && q("løb 12,5 km 1:05:30 rpe 6") === '{"type":"Run","km":12.5,"min":66,"rpe":6}', "quick log: km, minutes, feeling and a clock time");
   ok(q("styrke 45 min hårdt") === '{"type":"Strength","km":"","min":45,"rpe":7}' && q("gik 5 km 1 time") === '{"type":"Walk","km":5,"min":60,"rpe":""}' && q("cyklede 1 t 20 min") === '{"type":"Ride","km":"","min":80,"rpe":""}', "quick log: strength, walk and ride");
@@ -110,7 +113,7 @@ const strength = { coachMode: false, mode: "strength", style: "hybrid", gear: "g
   await tab(a.page, 2); await a.page.locator("#records").waitFor({ timeout: 5000 }).catch(() => {});
   const x = await body(a.page);
   ok(/Rekorder/i.test(x) && /Længste tur 10 km/.test(x) && /Største uge 18 km/.test(x) && /Hurtigste tur, 5 km\+ \d:\d{2}\/km/.test(x), `Fremskridt: Rekorder (${(x.match(/Rekorder.{0,120}/i) || [""])[0]})`);
-  ok(/Det kan du løbe/i.test(x) && /5 km \d{2}:\d{2} 10 km [\d:]{5,7} Halvmaraton \d:\d{2}:\d{2}/.test(x) && /Anslået ud fra din bedste tur/.test(x) && await noScroll(a.page), "Det kan du løbe: 5 and 10 km from the best run, labelled as an estimate");
+  ok(/Det kan du løbe/i.test(x) && /5 km \d{2}:\d{2} fra \d+ km · [^ ]+ [^ ]+ 10 km [\d:]{5,7} fra/.test(x) && /Anslået ud fra dine hurtigste ture det seneste år/.test(x) && await noScroll(a.page), "Det kan du løbe: 5 and 10 km from the best run, labelled as an estimate");
   // quick log: open the chooser on today, type a sentence
   await tab(a.page, 0);
   await a.page.locator(".today .btn").first().click(); await a.page.waitForTimeout(250);

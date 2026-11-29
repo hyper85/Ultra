@@ -1,5 +1,5 @@
 import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
-import { ymd, parseLocal, addDays, mondayOf, parseFile, weeklyTotals, kind, mergeActivities, dedupeStore, manualActivity, isWellnessCSV, isReportCSV, wellnessFromCSV, mergeWellnessDays, restingHRSeries, daysToWellnessCSV, wellnessIntoLog, readExcel, decodeText, activitiesFromCSV, XTYPES, xLabel, activityFromStrava, withIncline } from "./import.js";
+import { ymd, parseLocal, addDays, mondayOf, parseFile, weeklyTotals, weekEffort, kind, mergeActivities, dedupeStore, manualActivity, isWellnessCSV, isReportCSV, wellnessFromCSV, mergeWellnessDays, restingHRSeries, daysToWellnessCSV, wellnessIntoLog, readExcel, decodeText, activitiesFromCSV, XTYPES, xLabel, activityFromStrava, withIncline } from "./import.js";
 import { emptyPending, hasPending, changedKeys, changedLogFields, addPending, mergeSync } from "./merge.js";
 import { supabase, syncEnabled, sendLoginLink, signOut, pullRemote, pullRemoteMeta, pushRemote, verifyCode, inviteFriend, stravaConnectURL, stravaExchange, stravaStatus, stravaSync, stravaDisconnect, STRAVA_STATE_KEY, garminStatus, garminConnect, garminSync, garminDisconnect, deleteMyAccount } from "./sync.js";
 import { MODES, INJURY, AREAS, DIETS, INTOL } from "./options.js";
@@ -1127,6 +1127,8 @@ export default function App() {
   // RPE 8 counts like an 8 km run at RPE 5). Strength and HIIT tire the body, but not the running tissues as much.
   // A week with km but no RPE (imported runs without heart rate) is estimated at RPE 5 and marked as an estimate.
   // Climb counts in the load: a week's effort km (km + vertical metres / 100) × RPE when the runs carry elevation.
+  // "56 km-effort" beside a week's km (import.js weekEffort): only when the week has climb, so a flat week reads as before.
+  const effTag = (l, sep = "") => { const e = weekEffort(l); return e != null && Math.round(e) !== Math.round(+l.km) ? <small className="eff" title={t("100 højdemeter ≈ 1 km fladt")}>{sep}{t("{n} km-effort", { n: Math.round(e) })}</small> : null; };
   // effort km = km + climb/100, computed from the km shown (a km typed over the watch's must not keep its old ekm)
   const loadOf = (l) => { if (!l) return null; const eff = l.km ? +l.km + (+l.vert > 0 ? +l.vert / 100 : Math.max(0, (+l.ekm || 0) - +l.km)) : 0; const run = eff * (l.rpe || 5); const x = l.xload ? l.xload / 12 : 0; return run || x ? Math.round(run + x) : null; };
   const baseline = (+p.currentKm || 0) * 5;
@@ -1273,7 +1275,10 @@ export default function App() {
   const prog = useMemo(() => {
     const hikes = {};
     if (p.includeHikes) for (const a of Object.values(acts)) if (kind(a.type) === "hike" && a.km > 0) { const k = ymd(mondayOf(parseLocal(a.day))); hikes[k] = (hikes[k] || 0) + a.km; }
-    const runKm = (key) => Math.max(0, Math.round(((+log[key]?.km || 0) - (hikes[key] || 0)) * 10) / 10);
+    // km-effort of the week's runs: the km shown minus hikes counted as km, plus the climb on runs / 100. A hilly week
+    // counts as the load it was, so it allows a bigger next week than its plain km would.
+    const runKm = (key) => Math.max(0, Math.round(((weekEffort(log[key]) || 0) - (hikes[key] || 0)) * 10) / 10);
+    const hilly = (key) => +log[key]?.km > 0 && Math.round(weekEffort(log[key])) !== Math.round(+log[key].km);
     const first = Object.keys(log).filter((k) => +log[k]?.km > 0).sort()[0];
     if (!first) return null;
     const weeksBack = [1, 2, 3].map((n) => ymd(addDays(parseLocal(curBase.key), -7 * n))).filter((k) => k >= first);
@@ -1283,15 +1288,16 @@ export default function App() {
     const ev = curBase.events || {};
     const b2b = curBase.sun > 0 && curBase.longDay != null ? (curBase.longDay + 1) % 7 : null;
     const sc = scaleWeek({ days: curBase.days, longDay: curBase.longDay, b2bDay: b2b, qDay: curBase.qDay != null && curBase.days[curBase.qDay] > 0 ? curBase.qDay : null, fixed: Object.keys(ev).map(Number), cap: c.cap });
-    return sc.km < curBase.km ? { ...c, days: sc.days, km: sc.km, b2b } : null;
+    return sc.km < curBase.km ? { ...c, days: sc.days, km: sc.km, b2b, hilly: c.basis === "avg3" ? weeksBack.some(hilly) : hilly(lastKey) } : null;
   }, [acts, log, p.includeHikes, curBase, lastKey]);
   const progRow = useMemo(() => {
     if (!prog) return null;
     const dec = (n) => String(n).replace(".", getLang() === "da" ? "," : ".");
-    const reason = prog.basis === "avg3" ? t("+25 %-loft (snit af 3 uger {km} km)", { km: dec(prog.avg) }) : t("+25 %-loft (sidste uge {km} km)", { km: dec(prog.lastActual) });
+    const amount = `${dec(prog.basis === "avg3" ? prog.avg : prog.lastActual)} ${prog.hilly ? "km-effort" : "km"}`;
+    const reason = prog.basis === "avg3" ? t("+25 %-loft (snit af 3 uger {amount})", { amount }) : t("+25 %-loft (sidste uge {amount})", { amount });
     const ev = curBase.events || {};
     return { ...curBase, days: prog.days, km: prog.km, target: curBase.km, lng: ev[curBase.longDay] ? curBase.lng : prog.days[curBase.longDay ?? 5] || 0, sun: prog.b2b != null ? prog.days[prog.b2b] : 0,
-      adjusted: { kind: "progression", label: t("Justeret: {reason}", { reason }), cap: prog.cap, basis: prog.basis, lastActual: prog.lastActual, avg: prog.avg, reason, original: curBase.days, originalKm: curBase.km, originalQuality: curBase.quality, from: 0 } };
+      adjusted: { kind: "progression", label: t("Justeret: {reason}", { reason }), amount, cap: prog.cap, basis: prog.basis, lastActual: prog.lastActual, avg: prog.avg, reason, original: curBase.days, originalKm: curBase.km, originalQuality: curBase.quality, from: 0 } };
   }, [prog, curBase]);
   // Both rules at once: the lower week wins.
   const adjRow = acwrRow && progRow ? (progRow.km < acwrRow.km ? progRow : acwrRow) : acwrRow || progRow;
@@ -1440,7 +1446,7 @@ export default function App() {
   const rest = qState !== "ahead" && lState === "done" ? t("Resten af ugen roligt") : null;
   let advice = [qText, lText, rest].filter(Boolean).join(" · ") + ".";
   let warn = false;
-  if (adjRow && adjRow.adjusted.kind === "progression") advice = adjRow.adjusted.basis === "avg3" ? t("Ugen er sat til {km} km: højst 25 % over snittet af dine sidste 3 uger ({last} km). Den hårde session står som planlagt.", { km: adjRow.km, last: adjRow.adjusted.avg }) : t("Ugen er sat til {km} km: højst 25 % over de {last} km, du løb i sidste uge. Den hårde session står som planlagt.", { km: adjRow.km, last: adjRow.adjusted.lastActual });
+  if (adjRow && adjRow.adjusted.kind === "progression") advice = adjRow.adjusted.basis === "avg3" ? t("Ugen er sat til {km} km: højst 25 % over snittet af dine sidste 3 uger ({amount}). Den hårde session står som planlagt.", { km: adjRow.km, amount: adjRow.adjusted.amount }) : t("Ugen er sat til {km} km: højst 25 % over sidste uges {amount}. Den hårde session står som planlagt.", { km: adjRow.km, amount: adjRow.adjusted.amount });
   else if (adjRow) { advice = t("Trænerråd ({reason}): ugen er skåret ned til {km} km. Kun roligt, puls under {hr}.", { reason: adjRow.adjusted.reason, km: adjRow.km, hr: hrCap70 }); warn = true; }
   else if (cur.recovery) advice = t("Restitution efter {name}: {km} km, kun roligt. {acwr}", { name: cur.recovery.after, km: cur.km, hr: hrCap70, acwr: loadHigh ? t("Høj ACWR ({v}) er ventet efter eventet.", { v: Math.max(lastA || 0, curA || 0).toFixed(2) }) : "" });
   else if (cur.unplaced >= 3) { advice = t('Din hverdag giver plads til {km} af de {target} km, planen gerne vil have i denne uge. Enten åbner du en dag mere under "Din hverdag", eller også accepterer du de {km} km – det er ikke en fejl at leve et normalt liv.', { km: cur.km, target: cur.target }); warn = true; }
@@ -1577,7 +1583,7 @@ export default function App() {
                 {r.key === todayKey && <> <span className="pill l" title={t("Ugen er ikke slut – tallene er foreløbige")}>{t("i gang")}</span></>}
               </td>
               <td className="num">{r.pre ? (ld == null && baseline ? <span className="muted" title={t("Antaget: km/uge nu × RPE 5")}>~{p.currentKm}</span> : "") : r.km}</td>
-              <td>{logCell(r.key, "km")}</td><td className="hide-phone">{logCell(r.key, "rpe", r.key === cur.key)}</td><td className="hide-phone">{logCell(r.key, "hr", r.key === cur.key)}</td><td className="hide-phone">{logCell(r.key, "wt", r.key === cur.key)}</td><td className="hide-phone">{logCell(r.key, "sleep", r.key === cur.key)}</td>
+              <td>{logCell(r.key, "km")}{effTag(l)}</td><td className="hide-phone">{logCell(r.key, "rpe", r.key === cur.key)}</td><td className="hide-phone">{logCell(r.key, "hr", r.key === cur.key)}</td><td className="hide-phone">{logCell(r.key, "wt", r.key === cur.key)}</td><td className="hide-phone">{logCell(r.key, "sleep", r.key === cur.key)}</td>
               <td className="num hide-phone">{ld ?? (r.pre && baseline ? <span className="muted" title={t("Antaget belastning")}>~{baseline}</span> : "")}</td>
               <td className="num">{rpeOff(r.key) && r.key !== todayKey && <button type="button" className="rpe-flag" onClick={() => setOpenWeek(r.key)} title={t("Ugens RPE ser forkert ud – åbn ugen")} aria-label={t("Ugens RPE ser forkert ud – åbn ugen")}>!</button>}{r.key === todayKey ? <span className="pill l" title={t("Ugen er ikke slut – tallene er foreløbige")}>–</span> : <span className={`pill ${cls(a?.v)}`} title={a?.est ? t("Bygger delvist på estimater (antaget baseline eller RPE fra puls)") : undefined}>{a ? (a.est ? "~" : "") + a.v.toFixed(2) : "–"}</span>}</td>
             </tr>
@@ -1900,7 +1906,7 @@ export default function App() {
 
               <div className="today-b">
               <section className="panel week-panel">
-                <div className="panel-head"><h2>{t("Ugen")}</h2>{mode === "strength" ? <span className="panel-num"><b>{liftsDone}</b> / {tn(liftDays.length, "1 styrkepas", "{n} styrkepas")}</span> : <span className="panel-num"><b>{curLog.km || 0}</b> / {cur.km} km</span>}</div>
+                <div className="panel-head"><h2>{t("Ugen")}</h2>{mode === "strength" ? <span className="panel-num"><b>{liftsDone}</b> / {tn(liftDays.length, "1 styrkepas", "{n} styrkepas")}</span> : <span className="panel-num"><b>{curLog.km || 0}</b> / {cur.km} km{effTag(curLog)}</span>}</div>
                 <div className="progress"><span style={{ width: `${pct}%` }} /></div>
                 <div className="thisweek mini">
                   {cur.days.map((w, i) => (
@@ -2196,7 +2202,7 @@ export default function App() {
           {view === "plan" && (<>
           <h1 className="screen-title">{t("Plan")}</h1>
           <div className="panel">
-            <div className="panel-head"><h2>{weekOf(cur)}</h2>{mode === "strength" ? <span className="panel-num"><b>{liftsDone}</b> / {tn(liftDays.length, "1 styrkepas", "{n} styrkepas")}</span> : <span className="panel-num"><b>{curLog.km || 0}</b> / {cur.km} km</span>}</div>
+            <div className="panel-head"><h2>{weekOf(cur)}</h2>{mode === "strength" ? <span className="panel-num"><b>{liftsDone}</b> / {tn(liftDays.length, "1 styrkepas", "{n} styrkepas")}</span> : <span className="panel-num"><b>{curLog.km || 0}</b> / {cur.km} km{effTag(curLog)}</span>}</div>
             <div className="meta-chips" style={{ marginBottom: 6 }}>
               <span className="meta-chip">{fmt(cur.wkStart)}–{fmt(addDays(cur.wkStart, 6))}</span>
               <span className="meta-chip"><i className="phase-dot" style={{ background: PH[cur.phase] }} />{t(cur.phaseLabel || cur.phase)}{cur.deload && cur.phase !== "Nedtrapning" ? ` · ${t("let uge")}` : ""}</span>

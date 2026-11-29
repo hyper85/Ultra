@@ -49,7 +49,7 @@ const calm = { "2026-10-12": { km: 54, rpe: 5 }, "2026-10-19": { km: 56, rpe: 5 
   const a = await openApp({ lang: "da", at: "2026-11-30T09:00:00", once: true, logPatch: { ...calm, "2026-11-23": { km: 47, rpe: 5 } } });
   const main = async () => (await a.page.locator("main").innerText()).replace(/\s+/g, " ");
   let x = await main();
-  ok(/Ugen er sat til 59 km: højst 25 % over de 47 km, du løb i sidste uge\. Den hårde session står som planlagt/.test(x) && /0 \/ 59 km/.test(x), "I dag: the week is 59 km and says why");
+  ok(/Ugen er sat til 59 km: højst 25 % over sidste uges 47 km\. Den hårde session står som planlagt/.test(x) && /0 \/ 59 km/.test(x), "I dag: the week is 59 km and says why");
   await tab(a.page, 1); x = await main();
   ok(/Justeret: \+25 %-loft \(sidste uge 47 km\)/.test(x) && /Vis original/.test(x) && /0 \/ 59 km/.test(x), "Plan: the badge 'Justeret: +25 %-loft (sidste uge 47 km)' with Vis original");
   const strip = async () => (await a.page.locator(".thisweek").innerText()).replace(/\s+/g, " ");
@@ -85,6 +85,19 @@ const calm = { "2026-10-12": { km: 54, rpe: 5 }, "2026-10-19": { km: 56, rpe: 5 
   const x = (await a.page.locator("main").innerText()).replace(/\s+/g, " ");
   ok(/Justeret af trænerråd/.test(x) && !/\+25 %-loft/.test(x), `ACWR and the cap (65) both apply: the lower one, the coach advice, is shown (${(x.match(/Justeret[^)]*\)/) || [""])[0]})`);
   await a.browser.close();
+}
+// km-effort: a hilly 47 km week counts as the load it was. 600 m+ → 53 km-effort → cap 66; 1300 m+ → 60 → cap 75, the 72 km week stands
+{
+  const a = await openApp({ lang: "da", at: "2026-11-30T09:00:00", logPatch: { ...calm, "2026-11-23": { km: 47, rpe: 5, vert: 600, ekm: 53 } } });
+  await tab(a.page, 1);
+  let x = (await a.page.locator("main").innerText()).replace(/\s+/g, " ");
+  ok(/Justeret: \+25 %-loft \(sidste uge 53 km-effort\)/.test(x) && /0 \/ 66 km/.test(x), `47 km with 600 m+ is 53 km-effort: the cap is 66, not 59 (${(x.match(/Justeret[^)]*\)/) || [""])[0]})`);
+  await a.browser.close();
+  const b = await openApp({ lang: "da", at: "2026-11-30T09:00:00", logPatch: { ...calm, "2026-11-23": { km: 47, rpe: 5, vert: 1300, ekm: 60 } } });
+  await tab(b.page, 1);
+  x = (await b.page.locator("main").innerText()).replace(/\s+/g, " ");
+  ok(!/\+25 %-loft/.test(x) && /0 \/ 72 km/.test(x), "47 km with 1300 m+ is 60 km-effort: the 72 km week stands");
+  await b.browser.close();
 }
 {
   const e = await openApp({ lang: "en", at: "2026-11-30T09:00:00", logPatch: { ...calm, "2026-11-23": { km: 47, rpe: 5 } } });

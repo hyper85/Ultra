@@ -28,18 +28,23 @@ export function records(acts = {}, { includeHikes = false } = {}) {
   };
 }
 
-/* equivalents(acts, { today, days }) → what the best run of the last `days` (84) says about 5, 10, 21.1 and 42.2 km,
-   by Riegel's formula T2 = T1 × (D2 / D1)^1.06. "Best" is the run that gives the fastest 10 km by that formula, so a
-   short fast run and a long steady one are compared fairly. Distances shorter than half the basis run or more than
-   five times it are left out: the formula does not stretch that far. → { basis: { km, min, day }, rows: [{ km, min }] } or null. */
+/* equivalents(acts, { today, days }) → what the runner's fastest runs of the last `days` (365) say about 5, 10, 21.1
+   and 42.2 km, by Riegel's formula T2 = T1 × (D2 / D1)^1.06. Each distance takes the run that gives ITS best time,
+   among runs between a fifth and twice that distance (the formula does not stretch further): a 5 km in 24:00 answers
+   the 5 km, not an easy 8 km from last week. A year, not the last weeks: most recent runs are easy, and an estimate
+   slower than a time the runner has actually run is simply wrong. Treadmill runs with incline are left out.
+   → { rows: [{ km, min, basis: { km, min, day } }] } or null. */
 export const riegel = (min, km, to) => min * Math.pow(to / km, 1.06);
-export function equivalents(acts = {}, { today, days = 84 } = {}) {
+export function equivalents(acts = {}, { today, days = 365 } = {}) {
   const from = today ? ymd(addDays(parseLocal(today), -(days - 1))) : "";
   const runs = Object.values(acts || {}).filter((a) => a && kind(a.type) === "run" && paceOk(a) && !(a.incline > 0) && (!today || (a.day >= from && a.day <= today)));
-  if (!runs.length) return null;
-  const best = runs.reduce((b, a) => (riegel(a.min, a.km, 10) < riegel(b.min, b.km, 10) ? a : b));
-  const rows = [5, 10, 21.1, 42.2].filter((d) => d >= best.km / 2 && d <= best.km * 5).map((d) => ({ km: d, min: riegel(best.min, best.km, d) }));
-  return rows.length ? { basis: { km: r1(best.km), min: best.min, day: best.day }, rows } : null;
+  const rows = [5, 10, 21.1, 42.2].map((d) => {
+    const fit = runs.filter((a) => a.km >= d / 5 && a.km <= d * 2);
+    if (!fit.length) return null;
+    const best = fit.reduce((b, a) => (riegel(a.min, a.km, d) < riegel(b.min, b.km, d) ? a : b));
+    return { km: d, min: riegel(best.min, best.km, d), basis: { km: r1(best.km), min: best.min, day: best.day } };
+  }).filter(Boolean);
+  return rows.length ? { rows } : null;
 }
 
 // 24.6 → "24:36", 112.2 → "1:52:12": race times need the seconds that fmtTime (h:mm) drops.

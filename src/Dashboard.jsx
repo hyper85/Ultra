@@ -1,4 +1,4 @@
-import { ymd, parseLocal, addDays, kind, restingHRSeries } from "./import.js";
+import { ymd, parseLocal, addDays, kind, restingHRSeries, weekEffort } from "./import.js";
 import { watchHistory, hrZoneWeeks } from "./insights.js";
 import { aerobicEfficiency, fmtPace, AE } from "./aerobic.js";
 import { predictFinish, fmtTime, stopMin } from "./race.js";
@@ -141,6 +141,10 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
   // Walks and hikes counted as km (the "Tæl vandring og gang med" switch) are named on the plan-so-far tile.
   const hikeKmDone = includeHikes && done.length ? Object.values(acts).filter((a) => kind(a.type) === "hike" && a.day >= done[0].key && a.day < cur.key).reduce((s, a) => s + (a.km || 0), 0) : 0;
   const last4 = done.slice(-4).map((r) => log[r.key]?.km).filter((v) => v > 0);
+  // km-effort (km + climb on runs / 100) beside the plain km, only when the climb makes a difference
+  const eff4 = done.slice(-4).filter((r) => log[r.key]?.km > 0).map((r) => weekEffort(log[r.key]));
+  const effNote = (e, km, per = "") => (e != null && Math.round(e) !== Math.round(km) ? `${t("{n} km-effort", { n: Math.round(e) })}${per} · ` : "");
+  const curEff = effNote(weekEffort(curLog), +curLog.km || 0);
   const todayStr = ymd(new Date()); // today's date – todayKey is this week's Monday
   const d28 = ymd(addDays(parseLocal(todayStr), -27)); // 28 days including today
   const recent = runs.filter((a) => a.day >= d28);
@@ -168,9 +172,9 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
     <>
       <div className="tiles">
         {strengthWeek ? <Tile label={t("Denne uge")} value={strengthWeek.done} unit={` / ${tn(strengthWeek.n, "1 styrkepas", "{n} styrkepas")}`} sub={t("uge {i}", { i: cur.i })} />
-          : <Tile label={t("Denne uge")} value={curLog.km || 0} unit={` / ${cur.km} km`} sub={plan.rolling ? (pct != null ? t("{pct} % af planen · uge {i}", { pct, i: cur.i }) : t("uge {i}", { i: cur.i })) : pct != null ? t("{pct} % af planen · uge {i} af {n}", { pct, i: cur.i, n: plan.weeks }) : t("uge {i} af {n}", { i: cur.i, n: plan.weeks })} />}
+          : <Tile label={t("Denne uge")} value={curLog.km || 0} unit={` / ${cur.km} km`} title={curEff ? t("100 højdemeter ≈ 1 km fladt") : undefined} sub={curEff + (plan.rolling ? (pct != null ? t("{pct} % af planen · uge {i}", { pct, i: cur.i }) : t("uge {i}", { i: cur.i })) : pct != null ? t("{pct} % af planen · uge {i} af {n}", { pct, i: cur.i, n: plan.weeks }) : t("uge {i} af {n}", { i: cur.i, n: plan.weeks }))} />}
         {!isNew && <>
-        <Tile label={t("Snit sidste 4 uger")} value={last4.length ? Math.round(mean(last4)) : "–"} unit={` ${t("km/uge")}`} sub={last4.length ? tn(last4.length, "1 uge med data", "{n} uger med data") : t("log en uge først")} />
+        <Tile label={t("Snit sidste 4 uger")} value={last4.length ? Math.round(mean(last4)) : "–"} unit={` ${t("km/uge")}`} title={last4.length && effNote(mean(eff4), mean(last4)) ? t("100 højdemeter ≈ 1 km fladt") : undefined} sub={last4.length ? effNote(mean(eff4), mean(last4), t("/uge")) + tn(last4.length, "1 uge med data", "{n} uger med data") : t("log en uge først")} />
         {(() => { const a = weekYoung && acwrLast ? acwrLast : acwr; const label = weekYoung && acwrLast ? t("ACWR, uge {i}", { i: lastDone.i }) : t("ACWR nu"); const rec = cur.recovery; const verdict = a ? (a.v > 1.5 && rec ? t("Højt, men ventet efter {name}", { name: rec.after }) : a.v > 1.5 ? t("Rødt: skær ned, ingen hårde pas") : a.v > 1.3 ? t("Gult: hold igen") : a.v >= 0.8 ? t("Grønt: belastningen passer") : t("Lavt: der er plads")) + (a.est ? ` · ${t("estimat")}` : "") : t("kommer, når ugen har km og RPE"); return (
           <Tile onClick={loadRows.filter((r) => r.v != null).length >= 2 ? () => document.getElementById("chart-acwr")?.scrollIntoView({ behavior: "smooth", block: "start" }) : undefined} title={loadRows.filter((r) => r.v != null).length >= 2 ? t("Se grafen") : undefined} label={label} value={a ? a.v.toFixed(2) : "–"} sub={weekYoung && acwrLast ? `${verdict} · ${t("denne uge er i gang")}` : verdict} cls={a && a.v > 1.5 && rec ? "warn" : acwrClass(a?.v)} />); })()}
         <Tile label={t("Længste tur, 4 uger")} value={longest ?? "–"} unit=" km" sub={recent.length ? tn(recent.length, "1 tur · {per} pr. uge", "{n} ture · {per} pr. uge", { per: r1(recent.length / 4) }) : t("ingen ture i loggen")} />
@@ -206,8 +210,8 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
             </dl>
             {eq && <>
               <h3 className="sub" style={{ margin: "14px 0 6px" }}>{t("Det kan du løbe")}</h3>
-              <div className="equiv">{eq.rows.map((r) => <div key={r.km}><span className="muted">{r.km === 21.1 ? t("Halvmaraton") : r.km === 42.2 ? t("Maraton") : `${r.km} km`}</span><b>{fmtRaceTime(r.min)}</b></div>)}</div>
-              <p className="muted" style={{ margin: "8px 0 0" }}>{t("Anslået ud fra din bedste tur de sidste 12 uger ({km} km på {time}, {d}). Løber du sjældent hurtigt, kan du mere.", { km: eq.basis.km, time: fmtRaceTime(eq.basis.min), d: fmtDay(eq.basis.day) })}</p>
+              <div className="equiv">{eq.rows.map((r) => <div key={r.km}><span className="muted">{r.km === 21.1 ? t("Halvmaraton") : r.km === 42.2 ? t("Maraton") : `${r.km} km`}</span><b>{fmtRaceTime(r.min)}</b><small className="muted">{t("fra {km} km · {d}", { km: r.basis.km, d: fmtDay(r.basis.day) })}</small></div>)}</div>
+              <p className="muted" style={{ margin: "8px 0 0" }}>{t("Anslået ud fra dine hurtigste ture det seneste år. Løber du sjældent hurtigt, kan du mere.")}</p>
             </>}
           </div>); })()}
         {(() => { const rows = liftProgress(p.lifts).slice(0, 8); if (!rows.length) return null; return (
