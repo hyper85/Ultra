@@ -896,3 +896,7 @@ h1.today-date { font-family: inherit; font-size: 14px; font-weight: 600; text-tr
 .soon li { display: grid; gap: 2px; padding-left: 12px; border-left: 2px solid var(--line); }
 .soon li span { color: var(--muted); font-size: 14px; }
 .equiv small { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* km-effort beside a week's km */
+.panel-num .eff { display: block; text-align: right; font-size: 12px; font-weight: 400; color: var(--muted); }
+td .eff { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; }
