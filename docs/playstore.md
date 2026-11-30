@@ -61,10 +61,12 @@ Vercel-deploy opdaterer også Android-appen uden ny upload.
 | Profil: alder, køn, højde, vægt, hvilepuls, makspuls, mål, hverdag | plan, pulszoner, kost | på telefonen; i Supabase ved login |
 | Træning: ture (dato, km, tid, puls, stigning, type), RPE, ugelog | log, belastning, plan | på telefonen; i Supabase ved login |
 | Helbred: hvilepuls, søvn, HRV dag for dag | restitution, Overblik | på telefonen; i Supabase ved login |
+| Styrkelog: kg pr. øvelse og dag | styrkefremgang, næste vægt | på telefonen; i Supabase ved login |
 | Strava-adgangsnøgler | hente ture | Supabase, kun serveren kan læse dem |
 | Garmin-nøgle | hente hvilepuls, søvn, HRV | Supabase, kun serveren kan læse den |
 | Spørgsmål til AI-træneren + tal uden navn og e-mail | svar fra træneren | sendes til OpenCode Zen pr. spørgsmål |
 | Position | kun ved tryk på "løb nær mig", gemmes ikke | bruges i browseren |
+| Tale (valgfri mikrofon i "Hurtig log") | udfylde log-formularen | browserens talegenkendelse – i Chrome sendes lyden til Google; appen gemmer ikke lyden |
 
 Appen gemmer ikke GPS-spor. En FIT-fil læses for distance, tid, puls og højde, ikke for ruten. Ingen reklamer, intet
 salg af data, ingen sporing på tværs af apps.

@@ -217,7 +217,7 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
         {(() => { const rows = liftProgress(p.lifts).slice(0, 8); if (!rows.length) return null; return (
           <div className="panel" id="lifts">
             <div className="row-between"><h2 style={{ margin: 0 }}>{t("Styrke, kg")}</h2><span className="muted">{t("første → seneste")}</span></div>
-            <table className="lift-table"><tbody>{rows.map((r) => <tr key={r.name}><td>{(getLang() === "da" && COACH_DA[r.name.toLowerCase()]) || r.name}<small className="muted"> · {tn(r.n, "1 pas", "{n} pas")}</small></td><td className="num">{fmtKg(r.first)} → <b>{fmtKg(r.latest)}</b></td><td className={`num ${r.change > 0 ? "good" : ""}`}>{r.change > 0 ? `+${fmtKg(r.change)}` : r.change < 0 ? `−${fmtKg(-r.change)}` : "±0"}</td></tr>)}</tbody></table>
+            <table className="lift-table"><tbody>{rows.map((r) => <tr key={r.name}><td>{(getLang() === "da" && COACH_DA[r.name.toLowerCase()]) || t(r.name)}<small className="muted"> · {tn(r.n, "1 pas", "{n} pas")}</small></td><td className="num">{fmtKg(r.first)} → <b>{fmtKg(r.latest)}</b></td><td className={`num ${r.change > 0 ? "good" : ""}`}>{r.change > 0 ? `+${fmtKg(r.change)}` : r.change < 0 ? `−${fmtKg(-r.change)}` : "±0"}</td></tr>)}</tbody></table>
           </div>); })()}
         {shown.some((r) => r.ran > 0) && <div className="panel">
           <div className="row-between"><h2 style={{ margin: 0 }}>{t("Km pr. uge")}</h2><span className="muted"><i className="sw plan" /> {t("plan")} <i className="sw ran" /> {t("løbet")}</span></div>
