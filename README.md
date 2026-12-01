@@ -50,6 +50,10 @@ Mere → Nulstil → "Slet historik" sletter ture, ugelog og daglig hvilepuls og
 før den dag kommer ikke ind igen – hverken ved genindlæsning, Strava, Garmin eller filimport. "Tillad ældre ture igen"
 fjerner grænsen. Profil, plan og indstillinger bliver stående.
 
+En enkelt tur fra Strava, Garmin eller en fil, som du sletter med "Slet", bliver også væk: den hentes ikke igen ved næste
+synk eller import, og dens km tæller ikke i ugen. Under Mere → Nulstil står, hvor mange slettede ture der holdes ude,
+og "Hent slettede ture igen" slår det fra. En tur, du selv har tastet, kan altid tastes igen.
+
 ## Km-effort: højdemeter tæller som km
 
 Km-effort = km + højdemeter / 100. 100 højdemeter svarer cirka til 1 km fladt, så 6,05 km med 362 m+ er 9,67 km-effort.

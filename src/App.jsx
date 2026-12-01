@@ -12,7 +12,8 @@ const Dashboard = lazy(() => import("./Dashboard.jsx"));
 import { BODY, GEAR, buildStrength, DAILY_ANKLE, gearLabel, pickLiftDays } from "./strength.js";
 import { dayTargets, dayTypeOf, mealIdeas } from "./nutrition.js";
 import { StrengthSession, NutritionCard } from "./Strength.jsx";
-import { addLift } from "./lifts.js";
+import { addLift, foldAlias } from "./lifts.js";
+import { addRemoved, dropRemoved } from "./removed.js";
 import { readinessFor } from "./readiness.js";
 import { progressionCap, scaleWeek } from "./progression.js";
 import { parseQuick, speechCtor } from "./quicklog.js";
@@ -330,7 +331,7 @@ export default function App() {
   const markPending = (part, keys) => { if (!keys.length) return; pendingRef.current = addPending(pendingRef.current, part, keys); store.set("ultraplan-pending", pendingRef.current); };
   const setP = (v) => { touch(); setPRaw((prev) => { const next = typeof v === "function" ? v(prev) : v; markPending("profile", changedKeys(prev, next)); return next; }); };
   // Strength log: the day's weight for one exercise (lifts.js). Body-weight programmes (gear "none") have no kilo fields.
-  const setLift = (name, kg) => setP((prev) => ({ ...prev, lifts: addLift(prev.lifts, name, ymd(new Date()), kg) }));
+  const setLift = (id, kg, shown) => setP((prev) => ({ ...prev, lifts: addLift(foldAlias(prev.lifts, id, shown), id, ymd(new Date()), kg) }));
   const [log, setLog] = useState({});          // keyed by the Monday of the week ("YYYY-MM-DD")
   const [acts, setActs] = useState({});        // imported activities keyed by id
   const logRef = useRef(log); logRef.current = log; const actsRef = useRef(acts); actsRef.current = acts;
@@ -388,7 +389,9 @@ export default function App() {
   // After "Slet historik" (p.historyFrom) nothing from before that day comes back: not from a Strava/Garmin sync that
   // looks a few days back, and not from a file. Every save goes through here, so the rule holds everywhere.
   const sinceHistory = (n) => { const from = pRef.current?.historyFrom; return from ? Object.fromEntries(Object.entries(n).filter(([, a]) => !(a?.day < from))) : n; };
-  const saveActs = (raw) => { const n = sinceHistory(raw); markPending("acts", changedKeys(actsRef.current, n)); touch(); actsRef.current = n; setActs(n); store.set("ultraplan-activities", n); };
+  // What may be kept: nothing from before "Slet historik", and no imported session the runner has deleted (removed.js).
+  const keepActs = (n) => dropRemoved(sinceHistory(n), pRef.current?.removed);
+  const saveActs = (raw) => { const n = keepActs(raw); markPending("acts", changedKeys(actsRef.current, n)); touch(); actsRef.current = n; setActs(n); store.set("ultraplan-activities", n); };
   const pRef = useRef(p); pRef.current = p;
 
   /* ---- account & cloud sync (Supabase, optional) ---- */
@@ -820,7 +823,10 @@ export default function App() {
   /* ---- Strava / Garmin import ---- */
   // Write weekly totals from the imported activities into the log. Imported km always win for weeks that have activities;
   // RPE is only estimated where the user has not typed one.
-  const applyActivities = (nextActs, includeHikes, base = logRef.current) => {
+  const applyActivities = (rawActs, includeHikes, base = logRef.current) => {
+    // the same filter as saveActs: the week totals used to be built from the unfiltered list, so a run that was not
+    // kept (older than "Slet historik", or deleted) still came back as km in the week
+    const nextActs = keepActs(rawActs);
     const weeks = weeklyTotals(nextActs, { includeHikes, maxHR, restHR: p.restHR });
     const n = { ...base };
     for (const [k, v] of Object.entries(n)) if (v.auto && !weeks[k]) { const { km, auto, rpeAuto, rpe, n: _n, xmin, xn, xload, vert, ekm, ...rest } = v; n[k] = rpeAuto ? rest : { ...rest, ...(rpe != null ? { rpe } : {}) }; }
@@ -919,7 +925,9 @@ export default function App() {
   const saveIncline = (id) => { const a = acts[id]; if (!a || !incEdit) return; const next = { ...acts, [id]: withIncline(a, incEdit.value) }; saveActs(next); applyActivities(next, p.includeHikes); setIncEdit(null); };
   // Quick RPE: one tap sets how hard today's run(s) felt; the week's RPE and load follow (a typed week RPE still wins).
   const setRpeFor = (list, n) => { const next = { ...acts }; for (const a of list) next[a.id] = { ...a, rpe: n }; saveActs(next); applyActivities(next, p.includeHikes); };
-  const removeActivity = (id) => { const next = { ...acts }; delete next[id]; saveActs(next); applyActivities(next, p.includeHikes); };
+  // An imported session leaves a tombstone, so the next Strava or Garmin sync (or the same file again) does not bring
+  // it back; a session typed by hand is simply gone and can be typed again.
+  const removeActivity = (id) => { const a = acts[id]; const next = { ...acts }; delete next[id]; if (a && a.source !== "Manuel") { const removed = addRemoved(pRef.current?.removed, a); pRef.current = { ...pRef.current, removed }; setP((prev) => ({ ...prev, removed })); } saveActs(next); applyActivities(next, p.includeHikes); };
 
   /* ---- day-by-day logging for the current week ---- */
   const [dayEdit, setDayEdit] = useState(null); // { key: Monday of the week, i: weekday index }
@@ -2183,6 +2191,7 @@ export default function App() {
               <div><b>{t("Svar på spørgsmålene igen")}</b><span>{t("Dine nuværende svar er udfyldt på forhånd. Log og ture bevares.")}</span><button className="btn ghost" type="button" onClick={() => setP({ ...p, onboarded: false, rerun: true })}>{t("Kør spørgeskemaet igen")}</button></div>
               <div><b>{t("Nulstil indstillinger")}</b><span>{t("Profil, løb, hverdag og kost slettes, og du starter forfra i spørgeskemaet. Log og ture bevares.")}</span><button className="btn ghost" type="button" onClick={() => { if (confirm(t("Nulstil alle indstillinger? Din log og dine ture bevares."))) setP({ ...DEFAULT, v: PROFILE_VERSION, onboarded: false }); }}>{t("Nulstil indstillinger")}</button></div>
               <div><b>{t("Slet historik")}</b><span>{t("Alle ture, loggen, hvilepuls og søvn slettes – også i skyen. Ture fra før i dag hentes ikke igen fra Strava, Garmin eller filer. Indstillinger og plan bevares.")}</span><button className="btn ghost danger" type="button" onClick={deleteHistory}>{t("Slet historik")}</button></div>
+              {p.removed && Object.keys(p.removed).length > 0 && <div><b>{tn(Object.keys(p.removed).length, "1 slettet tur hentes ikke igen", "{n} slettede ture hentes ikke igen")}</b><span>{t("Ture fra Strava, Garmin eller filer, som du har slettet, bliver væk ved næste synk. Slå det fra for at hente dem igen.")}</span><button className="btn ghost" type="button" onClick={() => setP((prev) => { const { removed: _r, ...rest } = prev; return rest; })}>{t("Hent slettede ture igen")}</button></div>}
               {p.historyFrom && <div><b>{t("Historik fra {date}", { date: fmt(parseLocal(p.historyFrom)) })}</b><span>{t("Ture fra før denne dag hentes ikke. Slå det fra, hvis du vil hente ældre ture igen (fx en fil eller en fuld synk).")}</span><button className="btn ghost" type="button" onClick={() => setP((prev) => { const { historyFrom: _h, ...rest } = prev; return rest; })}>{t("Tillad ældre ture igen")}</button></div>}
               <div><b>{t("Slet alt")}</b><span>{t("Indstillinger, log og alle ture slettes, også i skyen, hvis du er logget ind. Kan ikke fortrydes.")}</span><button className="btn ghost danger" type="button" onClick={() => { if (confirm(t("Slet ALT – indstillinger, log og ture? Kan ikke fortrydes."))) { const keep = { historyFrom: todayStr, ...(p.coachAvailable || p.coachMode === true ? { coachAvailable: true } : {}) }; pRef.current = { ...pRef.current, ...keep }; saveActs({}); saveLog({}); setP({ ...DEFAULT, v: PROFILE_VERSION, onboarded: false, ...keep }); } }}>{t("Slet alt")}</button></div>
             </div>

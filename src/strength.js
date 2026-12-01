@@ -158,7 +158,7 @@ const fmt = (sets, reps, ex) => ({ ...ex, sets, reps, label: `${ex.name} ${sets}
 
 // The week picks the variant; a different offset per pattern, so two patterns do not flip together.
 const OFF = { squat: 0, hinge: 1, single: 2, pull: 1, back: 0, core: 2, carry: 1, calf: 0, hip: 2, push: 0, press: 0, curl: 0, hop: 0 };
-const picker = (gear, week) => { const g = EX.squat[gear] ? gear : "home"; return (k, extra = 0) => { const list = EX[k][g]; const ex = list[(Math.max(0, week) + (OFF[k] || 0) + extra) % list.length]; return { ...ex, name: t(ex.name), how: t(ex.how), pattern: k }; }; };
+const picker = (gear, week) => { const g = EX.squat[gear] ? gear : "home"; return (k, extra = 0) => { const list = EX[k][g]; const ex = list[(Math.max(0, week) + (OFF[k] || 0) + extra) % list.length]; return { ...ex, id: ex.name, name: t(ex.name), how: t(ex.how), pattern: k }; }; }; // id: the Danish source name, the same in every language (the key of the strength log)
 
 /* buildStrength({ body, gear, phase, deload, isRace, count })
    -> { sessions: [{ key, name, focus, minutes, exercises: [{ name, how, sets, reps, label }] }], daily, note }
