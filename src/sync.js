@@ -1,4 +1,5 @@
-import { createClient } from "@supabase/supabase-js";
+import { createSlimClient } from "./supa.js";
+import { timeoutSignal } from "./net.js";
 import { t } from "./i18n.js";
 
 /* Cloud sync via Supabase. The app is local-first: everything lives in localStorage and works without an account.
@@ -7,7 +8,7 @@ import { t } from "./i18n.js";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-export const supabase = url && key ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
+export const supabase = url && key ? createSlimClient(url, key, { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }) : null;
 export const syncEnabled = !!supabase;
 
 export const sendLoginLink = async (email) => {
@@ -53,7 +54,7 @@ export const inviteFriend = async (email) => {
   const token = data?.session?.access_token;
   if (!token) throw new Error(t("Log ind for at invitere."));
   let r;
-  try { r = await fetch("/api/invite", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ email }) }); }
+  try { r = await fetch("/api/invite", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ email }), signal: timeoutSignal() }); }
   catch { throw new Error(t("Kunne ikke kontakte serveren. Tjek din internetforbindelse.")); }
   let body = null; try { body = await r.json(); } catch { /* not json */ }
   if (r.status === 404) throw new Error(t("Invitationer findes kun i den udgave, der kører på Vercel."));
@@ -69,7 +70,7 @@ const stravaCall = async (op, extra = {}) => {
   const token = data?.session?.access_token;
   if (!token && op !== "config") throw new Error(t("Log ind under Mere → Konto for at forbinde Strava."));
   let r;
-  try { r = await fetch("/api/strava", { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ op, ...extra }) }); }
+  try { r = await fetch("/api/strava", { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ op, ...extra }), signal: timeoutSignal() }); }
   catch { throw new Error(t("Kunne ikke kontakte serveren. Tjek din internetforbindelse.")); }
   let body = null; try { body = await r.json(); } catch { /* not json */ }
   if (r.status === 404 && !body) throw new Error(t("Strava findes kun i den udgave, der kører på Vercel."));
@@ -98,7 +99,7 @@ const garminCall = async (op, extra = {}) => {
   const token = data?.session?.access_token;
   if (!token) throw new Error(t("Log ind under Mere → Konto for at forbinde Garmin."));
   let r;
-  try { r = await fetch("/api/garmin", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ op, ...extra }) }); }
+  try { r = await fetch("/api/garmin", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ op, ...extra }), signal: timeoutSignal() }); }
   catch { throw new Error(t("Kunne ikke kontakte serveren. Tjek din internetforbindelse.")); }
   let body = null; try { body = await r.json(); } catch { /* not json */ }
   if (r.status === 404 && !body) throw new Error(t("Garmin findes kun i den udgave, der kører på Vercel."));
@@ -117,7 +118,7 @@ export const deleteMyAccount = async () => {
   const token = data?.session?.access_token;
   if (!token) throw new Error(t("Log ind igen for at slette din konto."));
   let r;
-  try { r = await fetch("/api/account", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ op: "delete" }) }); }
+  try { r = await fetch("/api/account", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ op: "delete" }), signal: timeoutSignal() }); }
   catch { throw new Error(t("Kunne ikke kontakte serveren. Tjek din internetforbindelse.")); }
   let body = null; try { body = await r.json(); } catch { /* not json */ }
   if (!r.ok) throw new Error(body?.error || t("Kontoen kunne ikke slettes ({status}).", { status: r.status }));

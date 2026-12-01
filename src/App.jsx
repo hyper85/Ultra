@@ -10,10 +10,11 @@ const Onboarding = lazy(() => import("./Onboarding.jsx"));
 const RaceDay = lazy(() => import("./RaceDay.jsx"));
 const Dashboard = lazy(() => import("./Dashboard.jsx"));
 import { BODY, GEAR, buildStrength, DAILY_ANKLE, gearLabel, pickLiftDays } from "./strength.js";
-import { dayTargets, dayTypeOf, mealIdeas } from "./nutrition.js";
+import { bmrOf, dayTargets, dayTypeOf, mealIdeas } from "./nutrition.js";
 import { StrengthSession, NutritionCard } from "./Strength.jsx";
 import { addLift, foldAlias } from "./lifts.js";
 import { addRemoved, dropRemoved } from "./removed.js";
+import { timeoutSignal } from "./net.js";
 import { readinessFor } from "./readiness.js";
 import { progressionCap, scaleWeek } from "./progression.js";
 import { parseQuick, speechCtor } from "./quicklog.js";
@@ -765,7 +766,7 @@ export default function App() {
   const liftShort = (i) => "S" + liftLetter(i); // "SA"/"SB" in the small week strip
   const maxHR = p.maxHR || Math.round(p.sex === "f" ? 206 - 0.88 * p.age : 211 - 0.64 * p.age);
   const hp = { maxHR, restHR: p.restHR }; // zones by heart-rate reserve (Karvonen) when the resting HR is known – hr.js
-  const bmr = Math.round(10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === "f" ? -161 : 5));
+  const bmr = bmrOf({ weight: +p.weight, height: +p.height, age: +p.age, sex: p.sex });
   // Calendar days from today's date to the race date, not from the clock: counted from midnight, so the number only
   // changes when the date does (rounding absorbs the hour lost or gained when summer time starts or ends).
   const daysToRace = Math.max(0, Math.round((parseLocal(p.raceDate) - parseLocal(ymd(new Date()))) / 86400000));
@@ -779,7 +780,7 @@ export default function App() {
     const check = async () => {
       if (document.visibilityState !== "visible" || Date.now() - updateCheckedRef.current < 5 * 60000) return;
       updateCheckedRef.current = Date.now();
-      try { const html = await (await fetch("/index.html", { cache: "no-store" })).text(); const m = /\/assets\/index-[^"']+\.js/.exec(html); if (m && !running.endsWith(m[0])) setUpdateReady(true); } catch { /* offline */ }
+      try { const html = await (await fetch("/index.html", { cache: "no-store", signal: timeoutSignal(10_000) })).text(); const m = /\/assets\/index-[^"']+\.js/.exec(html); if (m && !running.endsWith(m[0])) setUpdateReady(true); } catch { /* offline */ }
     };
     const t1 = setTimeout(check, 30_000); document.addEventListener("visibilitychange", check); window.addEventListener("focus", check);
     return () => { clearTimeout(t1); document.removeEventListener("visibilitychange", check); window.removeEventListener("focus", check); };
@@ -2359,7 +2360,7 @@ export default function App() {
               <LangSwitch />
             </div>
           )}
-          {view === "more" && <p className="foot">{t("Planens tal er et loft, ikke et gulv. Ikke lægefaglig rådgivning.")}<br /><span style={{ opacity: .7 }}>Ultraplan {__APP_VERSION__}</span></p>}
+          {view === "more" && <p className="foot">{t("Planens tal er et loft, ikke et gulv. Ikke lægefaglig rådgivning.")}<br /><span>Ultraplan {__APP_VERSION__}</span></p>}
         </section>
       </main>
 

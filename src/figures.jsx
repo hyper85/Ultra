@@ -58,4 +58,3 @@ export default function Figure({ pattern, name, size = 56, className = "" }) {
     </svg>
   );
 }
-export const FIGURE_KEYS = Object.keys(P);

@@ -76,7 +76,7 @@ function ZoneBars({ rows, height = 230, cur }) {
 
 /* A line with an optional good band. */
 const fmtDay = (d) => parseLocal(d).toLocaleDateString(locale(), { day: "numeric", month: "short" });
-function Line({ rows, height = 130, band, color = "accent", format = (v) => v, cur }) {
+function Line({ rows, height = 130, band, color = "accent", format = (v) => v, cur, label }) {
   const W = 640, H = height, padL = 34, padB = 22, padT = 8;
   const vals = rows.map((r) => r.v).filter((v) => v != null);
   if (vals.length < 2) return null;
@@ -88,7 +88,7 @@ function Line({ rows, height = 130, band, color = "accent", format = (v) => v, c
   const pts = rows.map((r, i) => (r.v == null ? null : `${x(i)},${y(r.v)}`));
   const d = pts.reduce((acc, p, i) => (p == null ? acc : acc + (acc && pts[i - 1] != null ? " L" : " M") + p), "");
   return (
-    <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img">
+    <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
       {band && <rect x={padL} y={y(band[1])} width={W - padL} height={y(band[0]) - y(band[1])} className="band" />}
       {[lo + pad, hi - pad].map((v) => <g key={v}><line x1={padL} x2={W} y1={y(v)} y2={y(v)} className="grid" /><text x={padL - 6} y={y(v) + 4} className="tick" textAnchor="end">{format(r1(v))}</text></g>)}
       <path d={d.trim()} className={`line ${color}`} />
@@ -225,7 +225,7 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
         </div>}
         {loadRows.filter((r) => r.v != null).length >= 2 && <div className="panel" id="chart-acwr">
           <div className="row-between"><h2 style={{ margin: 0 }}>ACWR</h2><span className="muted">{t("grønt bånd 0,8–1,3")}</span></div>
-          <Line rows={loadRows} band={[0.8, 1.3]} color="acwr" format={(v) => v.toFixed(1)} cur={cur.key} />
+          <Line rows={loadRows} band={[0.8, 1.3]} color="acwr" format={(v) => v.toFixed(1)} cur={cur.key} label={t("ACWR pr. uge, grønt bånd 0,8–1,3")} />
         </div>}
         {(() => { const hp = { maxHR, restHR: p.restHR }; const zw = hrZoneWeeks(acts, { ...hp, until: todayStr, weeks: 12, includeHikes }); const withHR = zw.rows.filter((r) => r.easy + r.mid + r.hard > 0); if (withHR.length < 3) return null;
           const byKey = Object.fromEntries(plan.rows.map((r) => [r.key, r])); const rows = zw.rows.map((r) => ({ ...r, label: byKey[r.key] ? weekLabel(byKey[r.key]) : fmtDay(r.key) }));
@@ -263,19 +263,19 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
         {sleep.filter((r) => r.v != null).length >= 3 && (
           <div className="panel">
             <h2 style={{ margin: 0 }}>{t("Søvn, timer pr. nat")}</h2>
-            <Line rows={sleep} band={[7, 9]} color="sleep" cur={cur.key} />
+            <Line rows={sleep} band={[7, 9]} color="sleep" cur={cur.key} label={t("Søvn, timer pr. nat")} />
           </div>
         )}
         {(() => { const d = restingHRSeries(p.wellness, { days: 28, until: todayStr }); if (d.rows.length < 7) return null; const rows = d.rows.map((r) => ({ key: r.day, label: String(+r.day.slice(8, 10)), v: r.hr })); const last = d.rows[d.rows.length - 1]; const diff = last.hr - d.normal; return (
           <div className="panel" id="chart-hr-days">
             <div className="row-between"><h2 style={{ margin: 0 }}>{t("Hvilepuls, dag for dag")}</h2><span className="muted">{t("{n} dage · normal {hr}", { n: d.rows.length, hr: d.normal })}</span></div>
             <p className="muted" style={{ margin: "4px 0 0" }}>{diff >= 7 ? t("Seneste {hr} ({d}): {delta} over normal. Hold igen og sov mere.", { hr: last.hr, d: fmtDay(last.day), delta: diff }) : diff >= 4 ? t("Seneste {hr} ({d}): {delta} over normal. Mærk efter.", { hr: last.hr, d: fmtDay(last.day), delta: diff }) : t("Seneste {hr} ({d}): på normalen.", { hr: last.hr, d: fmtDay(last.day) })}</p>
-            <Line rows={rows} band={[d.normal - 3, d.normal + 3]} color="hr" cur={last.day} />
+            <Line rows={rows} band={[d.normal - 3, d.normal + 3]} color="hr" cur={last.day} label={t("Hvilepuls, dag for dag")} />
           </div>); })()}
         {hr.filter((r) => r.v != null).length >= 3 && (
           <div className="panel">
             <h2 style={{ margin: 0 }}>{t("Hvilepuls")}</h2>
-            <Line rows={hr} color="hr" cur={cur.key} />
+            <Line rows={hr} color="hr" cur={cur.key} label={t("Hvilepuls")} />
           </div>
         )}
       </div>

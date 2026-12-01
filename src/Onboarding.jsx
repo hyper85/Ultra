@@ -64,8 +64,6 @@ export const PRESETS = [
 ];
 const presetKey = (sched) => PRESETS.find(([, , mk]) => mk().every((x, i) => x.avail === sched?.[i]?.avail))?.[0] || null;
 
-export const proteinG = (weight, body) => Math.round(weight * (body === "lean" ? 2.2 : 2));
-
 // The panels, in order: the welcome screen and the diet step are gone (diet lives under Mere → Kost).
 const ORDER = [0, 1, 2, 3, 4, 5, 7]; // 0 = training mode; "Kun styrke" and "Form uden løb" skip the race, "Kun styrke" the running form
 export default function Onboarding({ initial, DAYS, AVAIL, LEVELS, buildPlan, onDone, rerun }) {
@@ -118,10 +116,10 @@ export default function Onboarding({ initial, DAYS, AVAIL, LEVELS, buildPlan, on
   const navBtns = (last) => <div className="ob-nav">{idx === 0 ? (rerun ? <button className="btn ghost" onClick={() => onDone(initial)}>{t("Annuller")}</button> : <span />) : <button className="btn ghost" onClick={back}>{t("Tilbage")}</button>}{last === undefined ? <button className="btn" onClick={next} disabled={!canNext}>{t("Næste")}</button> : last}</div>;
 
   return (
-    <div className="ob">
+    <main className="ob">
       <div className="ob-head">
         <h1>Ultraplan</h1>
-        <div className="ob-progress" aria-label={t("Trin {step} af {n}", { step: idx + 1, n: order.length })}><span style={{ width: `${((idx + 1) / order.length) * 100}%` }} /></div>
+        <div className="ob-progress" role="progressbar" aria-valuemin={1} aria-valuemax={order.length} aria-valuenow={idx + 1} aria-label={t("Trin {step} af {n}", { step: idx + 1, n: order.length })}><span style={{ width: `${((idx + 1) / order.length) * 100}%` }} /></div>
         <div className="muted">{t("{step} af {n} · {title}", { step: idx + 1, n: order.length, title: t(STEPS[step]) })}</div>
       </div>
 
@@ -312,6 +310,6 @@ export default function Onboarding({ initial, DAYS, AVAIL, LEVELS, buildPlan, on
           <div className="ob-nav"><button className="btn ghost" onClick={back}>{t("Tilbage")}</button></div>
         </section>
       )}
-    </div>
+    </main>
   );
 }
