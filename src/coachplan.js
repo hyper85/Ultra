@@ -10,7 +10,6 @@ import bundled from "./data/coach-plan.json";
 import { parseCSV, readExcel, decodeText, parseLocal, addDays, ymd } from "./import.js";
 import { t } from "./i18n.js";
 
-export const BUNDLED = bundled;
 
 // "Threshold (Wed): 6 reps of 2 min at threshold (Zone 4), 2 min jog.   Back at your old baseline." → short Danish
 // session name the session guide understands ("6×2 min tærskel"), and the rest as the week's focus.

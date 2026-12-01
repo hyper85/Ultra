@@ -1,5 +1,6 @@
 /* Client for the AI coach (api/coach.js). The chat lives only on this device (localStorage), never in the cloud. */
 import { t, getLang } from "./i18n.js";
+import { timeoutSignal } from "./net.js";
 import { supabase } from "./sync.js";
 
 // The coach answers only a logged-in runner (api/coach.js checks the session): send it when there is one.
@@ -16,7 +17,7 @@ export class CoachError extends Error { constructor(message, setup = false) { su
 export async function askCoach({ question, history, context }) {
   let r;
   try {
-    r = await fetch("/api/coach", { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeader()) }, body: JSON.stringify({ question, history, context, lang: getLang() }) });
+    r = await fetch("/api/coach", { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeader()) }, body: JSON.stringify({ question, history, context, lang: getLang() }) , signal: timeoutSignal() });
   } catch { throw new CoachError(t("Kunne ikke kontakte AI-træneren. Tjek din internetforbindelse.")); }
   let data = null;
   try { data = await r.json(); } catch { /* not json */ }
@@ -31,7 +32,7 @@ export async function askCoach({ question, history, context }) {
 export async function proposePlan({ context }) {
   let r;
   try {
-    r = await fetch("/api/coach", { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeader()) }, body: JSON.stringify({ mode: "plan", question: "Foreslå planparametre", context, lang: getLang() }) });
+    r = await fetch("/api/coach", { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeader()) }, body: JSON.stringify({ mode: "plan", question: "Foreslå planparametre", context, lang: getLang() }) , signal: timeoutSignal() });
   } catch { throw new CoachError(t("Kunne ikke kontakte AI-træneren. Tjek din internetforbindelse.")); }
   let data = null;
   try { data = await r.json(); } catch { /* not json */ }

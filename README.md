@@ -44,11 +44,23 @@ Uden et løb er der ingen nedtælling, Løbsdag eller prognose. Løbedage kan s�
 (Hammer Trail) tilbydes kun den profil, der allerede bruger den; andre kan importere deres egen træners plan under
 Mere → Trænerplan. Trænerplanen ignorerer træningsformen: den beholder sine dage, km og pas.
 
+## Hurtig og offline
+
+- Browseren henter kun de dele af Supabase, appen bruger (login og databasen): den første download er ca. 100 KB
+  mindre end med den fulde klient.
+- Appen åbner uden net. Service-workeren gemmer kun appens egne filer, aldrig svar fra Supabase, Strava, Garmin
+  eller `/api`, og den rydder gamle versioner op. På et dårligt net bruges den gemte udgave efter 4 sekunder.
+- Et kald til serveren, der aldrig svarer, stopper efter 75 sekunder med en besked i stedet for at hænge.
+
 ## Slet historik
 
 Mere → Nulstil → "Slet historik" sletter ture, ugelog og daglig hvilepuls og sætter en startdato for historikken. Ture fra
 før den dag kommer ikke ind igen – hverken ved genindlæsning, Strava, Garmin eller filimport. "Tillad ældre ture igen"
 fjerner grænsen. Profil, plan og indstillinger bliver stående.
+
+En enkelt tur fra Strava, Garmin eller en fil, som du sletter med "Slet", bliver også væk: den hentes ikke igen ved næste
+synk eller import, og dens km tæller ikke i ugen. Under Mere → Nulstil står, hvor mange slettede ture der holdes ude,
+og "Hent slettede ture igen" slår det fra. En tur, du selv har tastet, kan altid tastes igen.
 
 ## Km-effort: højdemeter tæller som km
 

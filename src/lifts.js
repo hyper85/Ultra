@@ -18,6 +18,19 @@ export function addLift(lifts = {}, name, day, kg) {
   return next;
 }
 
+/* The key of a series is the exercise's `id` (its Danish source name), not the name on screen: the screen name follows
+   the language, and a series keyed by it split in two when the language changed ("Bænkpres" and "Bench press").
+   foldAlias(lifts, id, alias) → the store with rows saved under the screen name moved to the id (one per day, the
+   id's own row wins). Used when reading and when writing, so an old series is picked up and then saved under the id. */
+export function foldAlias(lifts = {}, id, alias) {
+  if (!alias || alias === id || !Array.isArray(lifts?.[alias])) return lifts || {};
+  const own = Array.isArray(lifts[id]) ? lifts[id] : [];
+  const days = new Set(own.map(([d]) => d));
+  const rows = [...own, ...lifts[alias].filter(([d]) => !days.has(d))].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).slice(-LIFT_KEEP);
+  const next = { ...lifts, [id]: rows }; delete next[alias];
+  return next;
+}
+
 /* liftInfo(lifts, name, day) → what to show beside an exercise on `day`:
    today (kg logged that day), last ([day, kg] before it), best (highest before it), record (today beats best),
    next (the weight to try: one step up once the same weight was lifted the last two sessions; step 1 kg under 20 kg, else 2.5). */

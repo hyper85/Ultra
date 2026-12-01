@@ -53,7 +53,6 @@ export function dayTargets({ bmr, weight = 80, body = "keep", goal = "finish", d
 }
 
 // Weekly overview: one row per day type the plan uses.
-export const weekTargets = (args) => DAY_TYPES.map(([k, label]) => ({ key: k, label: t(label), ...dayTargets({ ...args, dayType: k }) }));
 
 // Swaps for intolerances, on the text in the language it is shown in (the English meals use the English words).
 const SWAPS = {
