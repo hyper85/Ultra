@@ -171,7 +171,6 @@ export default {
   "Styrke C": "Strength C",
   "Ben og hofte": "Legs and hips",
   "Overkrop og core": "Upper body and core",
-  "Hele kroppen": "Whole body",
   "Kraft og fjedre": "Power and spring",
 
   // ---------- nutrition.js ----------

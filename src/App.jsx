@@ -2307,7 +2307,7 @@ export default function App() {
                 </div>
               ))}
             </div>
-            <div className="legend">{[...new Set(plan.rows.map((r) => r.phaseLabel || r.phase))].map((k) => <span key={k}><i style={{ background: PH[k] }} />{t(k)}</span>)}<span><i style={{ background: "var(--muted)", opacity: .5 }} />{t("let uge")}</span><span><i style={{ background: "rgba(255,255,255,.45)" }} />{t("løbet")}</span></div></>}
+            <div className="legend">{[...new Set(plan.rows.map((r) => r.phaseLabel || r.phase))].map((k) => <span key={k}><i style={{ background: PH[k] }} />{t(k)}</span>)}<span><i style={{ background: "var(--muted)", opacity: .5 }} />{t("let uge")}</span><span><i style={{ background: "rgba(255,255,255,.45)" }} />{t("løbet km")}</span></div></>}
             <div className="import-row" style={{ marginTop: 10 }}>
               <button type="button" className="btn ghost" onClick={exportICS}>{t("Læg planen i din kalender (.ics)")}</button>
             </div>

@@ -782,4 +782,5 @@ export default {
   "Ture fra Strava, Garmin eller filer, som du har slettet, bliver væk ved næste synk. Slå det fra for at hente dem igen.": "Sessions from Strava, Garmin or files that you have deleted stay away at the next sync. Turn this off to fetch them again.",
   "Hent slettede ture igen": "Fetch deleted sessions again",
   "ACWR pr. uge, grønt bånd 0,8–1,3": "ACWR per week, green band 0.8–1.3",
+  "løbet km": "km run",
 };
