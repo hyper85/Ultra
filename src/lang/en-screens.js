@@ -44,7 +44,6 @@ export default {
   "Din form": "Your fitness",
   "Din krop": "Your body",
   "Din hverdag": "Your week",
-  "Kost": "Food",
   "Din plan": "Your plan",
 
   // ---- Onboarding.jsx: dietTips food lists and swaps ----
@@ -130,7 +129,6 @@ export default {
   "estimat {n}": "estimate {n}",
 
   // ---- Onboarding.jsx: your fitness ----
-  "Uger uden løb for nylig": "Weeks without running recently",
   "Ingen pause": "No break",
   "1 uge": "1 week",
   "2 uger": "2 weeks",
@@ -150,7 +148,6 @@ export default {
   "Ret kun de dage, der er anderledes. Kort = under 45 min · normal = 1–1½ time · lang = 2 timer eller mere.": "Change only the days that differ. Short = under 45 min · normal = 1–1½ hours · long = 2 hours or more.",
   "Løbedage om ugen": "Run days per week",
   "{n} dage": "{n} days",
-  "fx hente børn 15.30": "e.g. school pick-up 15.30",
   "note": "note",
   "Lang tur helst": "Long run preferably on",
   "Styrke om ugen (30–45 min pr. pas)": "Strength per week (30–45 min per session)",
@@ -231,7 +228,6 @@ export default {
   // ---- Dashboard.jsx: charts ----
   "Km pr. uge": "Km per week",
   "plan": "plan",
-  "løbet": "run",
   "grønt bånd 0,8–1,3": "green band 0.8–1.3",
   "Måned for måned": "Month by month",
   "{total} km i alt · længste {longest} km": "{total} km in total · longest {longest} km",

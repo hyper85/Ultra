@@ -23,4 +23,11 @@ for (const p of walk("src").filter((p) => /\.jsx?$/.test(p))) {
 }
 for (const k of missing) console.log(`missing English: ${JSON.stringify(k)}`);
 console.log(`${missing.size} source strings without English`);
-process.exit(bad || missing.size ? 1 : 0);
+// One Danish key, one English text: en.js merges the files, so a key in two files with two texts silently showed
+// only one of them ("løbet" was "the race" in a chart legend that meant "km run").
+const seen = {};
+for (const f of readdirSync("src/lang").filter((f) => f.startsWith("en-"))) for (const [k, v] of Object.entries((await import(`../src/lang/${f}`)).default)) (seen[k] ||= []).push([f, v]);
+const clash = Object.entries(seen).filter(([, l]) => new Set(l.map(([, v]) => v)).size > 1);
+for (const [k, l] of clash) console.log(`two English texts for ${JSON.stringify(k)}: ${l.map(([f, v]) => `${f} ${JSON.stringify(v)}`).join(" | ")}`);
+console.log(`${clash.length} keys with two English texts`);
+process.exit(bad || missing.size || clash.length ? 1 : 0);
