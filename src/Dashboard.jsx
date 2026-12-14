@@ -220,7 +220,7 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
             <table className="lift-table"><tbody>{rows.map((r) => <tr key={r.name}><td>{(getLang() === "da" && COACH_DA[r.name.toLowerCase()]) || t(r.name)}<small className="muted"> · {tn(r.n, "1 pas", "{n} pas")}</small></td><td className="num">{fmtKg(r.first)} → <b>{fmtKg(r.latest)}</b></td><td className={`num ${r.change > 0 ? "good" : ""}`}>{r.change > 0 ? `+${fmtKg(r.change)}` : r.change < 0 ? `−${fmtKg(-r.change)}` : "±0"}</td></tr>)}</tbody></table>
           </div>); })()}
         {shown.some((r) => r.ran > 0) && <div className="panel">
-          <div className="row-between"><h2 style={{ margin: 0 }}>{t("Km pr. uge")}</h2><span className="muted"><i className="sw plan" /> {t("plan")} <i className="sw ran" /> {t("løbet")}</span></div>
+          <div className="row-between"><h2 style={{ margin: 0 }}>{t("Km pr. uge")}</h2><span className="muted"><i className="sw plan" /> {t("plan")} <i className="sw ran" /> {t("løbet km")}</span></div>
           <Bars rows={shown} cur={cur.key} />
         </div>}
         {loadRows.filter((r) => r.v != null).length >= 2 && <div className="panel" id="chart-acwr">

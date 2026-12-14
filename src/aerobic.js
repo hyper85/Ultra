@@ -32,7 +32,9 @@ export function aerobicEfficiency(acts, { today = new Date() } = {}) {
   const nowPace = mean(now.map((r) => r.p130)), thenPace = mean(then.map((r) => r.p130));
   const first = parseLocal(runs[0].day).getTime();
   const trend = fit(runs.map((r) => ({ x: (parseLocal(r.day).getTime() - first) / 86400000, y: r.p130 }))); // pace at the same HR, like the now/then numbers
-  return { runs, enough: runs.length >= 3, slope, nowPace, thenPace, nNow: now.length, nThen: then.length,
+  // enough: three qualifying runs AND at least one in the last 8 weeks. With none recent, the panel showed three
+  // dashes and a trend from months ago as if it were today's.
+  return { runs, enough: runs.length >= 3 && now.length + then.length > 0, slope, nowPace, thenPace, nNow: now.length, nThen: then.length,
     deltaSec: nowPace != null && thenPace != null ? Math.round((nowPace - thenPace) * 60) : null,
     trend, trendPer4w: trend ? Math.round(trend.b * 28 * 60) : null, firstDay: runs[0].day };
 }

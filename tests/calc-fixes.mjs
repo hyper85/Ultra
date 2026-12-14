@@ -24,7 +24,7 @@ ok(I.restingHRSeries(store, { days: 28, until: "2026-11-15" }).rows.length === 0
 ok(INS.restingBaseline({ wellness: store, log: { "2025-03-03": { hr: 60 }, "2025-03-10": { hr: 60 }, "2025-03-17": { hr: 60 } }, profileRest: 49, beforeKey: "2026-11-16" }).source === "profile", "old Garmin days and old log weeks do not make the normal; the profile does");
 // ---- aerobic trend on the HR-adjusted pace
 const runs = Object.fromEntries(Array.from({ length: 16 }, (_, i) => { const day = new Date(Date.UTC(2026, 8, 1 + i * 4)).toISOString().slice(0, 10); const hr = 122 + Math.round(i * 0.8); const pace = 6 + 0.03 * (130 - hr); return [day, { id: day, day, km: 8, min: 8 * pace, hr, type: "Run" }]; }));
-const ae = A.aerobicEfficiency ? A.aerobicEfficiency(runs, { until: "2026-11-01" }) : null;
+const ae = A.aerobicEfficiency ? A.aerobicEfficiency(runs, { today: new Date(2026, 10, 1) }) : null;
 ok(!ae || Math.abs(ae.trendPer4w ?? 0) <= 2, `same efficiency, drifting HR: trend ${ae?.trendPer4w} s/km per 4 weeks (≈ 0)`);
 // ---- fitness: Cooper ranges include their top value; fitness age from the same table
 ok(F.fitnessReport({ age: 25, sex: "m", vo2: 36.4 }).category === "Lav" && F.fitnessReport({ age: 25, sex: "m", vo2: 46.4 }).category === "God", "36.4 at 25 is 'Lav', 46.4 is 'God' (tops included)");
