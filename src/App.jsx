@@ -1389,7 +1389,7 @@ export default function App() {
     return { i: prev.i, km: l.km || 0, plan: prev.km, pct, acwr: a?.v ?? null, xn: l.xn || 0, xmin: l.xmin || 0, sleep: l.sleep, verdict };
   }, [plan.rows, cur.key, log]); // eslint-disable-line react-hooks/exhaustive-deps
   // Yesterday had plan km, no run, no event (same week, not Monday): I dag says so, and the coach gets a question for it.
-  const missedYesterday = (() => { const ti = (new Date().getDay() + 6) % 7; if (ti === 0 || beforePlan) return null; const y = ti - 1; const yKm = cur.days[y] || 0; if (!(yKm > 0) || dayKm[y] > 0 || cur.events?.[y] || (adjRow && !adjRow.adjusted.original[y])) return null; return { km: yKm, other: otherByDay[ymd(addDays(parseLocal(cur.key), y))] || [] }; })();
+  const missedYesterday = (() => { const ti = (new Date().getDay() + 6) % 7; if (ti === 0 || beforePlan || todayStr === p.raceDate || cur.events?.[ti]) return null; /* not on race day or an event day: that morning is about the race */ const y = ti - 1; const yKm = cur.days[y] || 0; if (!(yKm > 0) || dayKm[y] > 0 || cur.events?.[y] || (adjRow && !adjRow.adjusted.original[y])) return null; return { km: yKm, other: otherByDay[ymd(addDays(parseLocal(cur.key), y))] || [] }; })();
   // Suggested questions: the ones the week calls for first, then the standing four, four in all.
   // "Kun styrke": the week counts strength sessions, not km
   const liftsDone = mode === "strength" ? [0, 1, 2, 3, 4, 5, 6].reduce((a, i) => a + (otherByDay[ymd(addDays(parseLocal(cur.key), i))] || []).filter((x) => kind(x.type) === "strength").length, 0) : 0;
