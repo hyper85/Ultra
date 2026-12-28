@@ -8,7 +8,7 @@ const logPatch = { "2026-10-19": w(40), "2026-10-26": w(40), "2026-11-02": w(40)
 {
   const { browser, page, errors } = await openApp({ lang: "da", at: "2026-11-23T09:00:00", logPatch });
   const txt = (await page.locator("main").innerText()).replace(/\s+/g, " ");
-  ok(/Trænerråd \(ACWR 1\.67\)/.test(txt) || /ACWR 1\.67/.test(txt), `the week after the jump is cut for ACWR 1.67 (${(txt.match(/Trænerråd[^.]*\./) || [""])[0]})`);
+  ok(/Trænerråd \(ACWR 1,67\)/.test(txt) || /ACWR 1,67/.test(txt), `the week after the jump is cut for ACWR 1,67 (Danish decimal comma) (${(txt.match(/Trænerråd[^.]*\./) || [""])[0]})`);
   await page.locator("nav.tabbar button").nth(2).click(); await page.waitForTimeout(400);
   const over = (await page.locator("main").innerText()).replace(/\s+/g, " ");
   ok(/1[.,]67/.test(over), "Fremskridt shows the same 1.67 for the last full week");
