@@ -2,7 +2,7 @@
    session. node tests/weekly1.mjs */
 import { openApp, mk, check, steady } from "./seed.mjs";
 const { ok, done } = check();
-const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then(() => page.waitForTimeout(250));
+const tab = (page, i) => page.locator(`[data-tab="${["today", "plan", "overblik", "coach", "more"][i]}"]`).click().then(() => page.waitForTimeout(250));
 // runs without heart rate still give an estimated easy pace
 {
   const noHr = Object.fromEntries([["2026-09-01", 8, 50], ["2026-09-03", 10, 61], ["2026-09-08", 7, 44], ["2026-09-15", 8, 49], ["2026-09-22", 9, 54], ["2026-09-24", 6, 37], ["2026-09-28", 8, 52], ["2026-09-30", 6, 38]].map(([d, km, min]) => [`${d}-Run`, { ...mk(d, km, min, "Run"), hr: null }]));

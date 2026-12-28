@@ -5,7 +5,7 @@ import { supabase } from "./sync.js";
 
 // The coach answers only a logged-in runner (api/coach.js checks the session): send it when there is one.
 const authHeader = async () => { try { const { data } = (await supabase?.auth.getSession()) || {}; const tok = data?.session?.access_token; return tok ? { Authorization: `Bearer ${tok}` } : {}; } catch { return {}; } };
-const loginError = (data) => { const e = new CoachError(data?.error || t("Log ind under Mere → Konto for at bruge AI-træneren.")); e.login = true; return e; };
+const loginError = (data) => { const e = new CoachError(data?.error || t("Log ind under Indstillinger → Konto for at bruge AI-træneren.")); e.login = true; return e; };
 
 export const COACH_KEY = "ultraplan-coach";
 

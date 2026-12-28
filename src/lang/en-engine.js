@@ -279,7 +279,7 @@ export default {
   "Kunne ikke kontakte serveren. Tjek din internetforbindelse.": "Could not reach the server. Check your internet connection.",
   "Invitationer findes kun i den udgave, der kører på Vercel.": "Invitations only exist in the edition running on Vercel.",
   "Invitationen kunne ikke sendes ({status}).": "The invitation could not be sent ({status}).",
-  "Log ind under Mere → Konto for at forbinde Strava.": "Log in under More → Account to connect Strava.",
+  "Log ind under Indstillinger → Konto for at forbinde Strava.": "Log in under Settings → Account to connect Strava.",
   "Strava findes kun i den udgave, der kører på Vercel.": "Strava only exists in the edition running on Vercel.",
   "Strava-forbindelsen fejlede ({status}).": "The Strava connection failed ({status}).",
   "Strava er ikke sat op endnu. Sæt STRAVA_CLIENT_ID og STRAVA_CLIENT_SECRET i Vercel.": "Strava is not set up yet. Set STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET in Vercel.",

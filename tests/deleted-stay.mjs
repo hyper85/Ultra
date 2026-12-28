@@ -10,7 +10,7 @@ import { openApp, check, mk } from "./seed.mjs";
 import { addRemoved, isRemoved, dropRemoved, cleanRemoved, REMOVED_KEEP } from "../src/removed.js";
 import { foldAlias, addLift, liftInfo } from "../src/lifts.js";
 const { ok, done } = check();
-const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then(() => page.waitForTimeout(300));
+const tab = (page, i) => page.locator(`[data-tab="${["today", "plan", "overblik", "coach", "more"][i]}"]`).click().then(() => page.waitForTimeout(300));
 const store = (page) => page.evaluate(() => ({ acts: JSON.parse(localStorage.getItem("ultraplan-activities") || "{}"), log: JSON.parse(localStorage.getItem("ultraplan-log") || "{}"), p: JSON.parse(localStorage.getItem("ultraplan-profile") || "{}") }));
 const upload = async (page, csv) => { await tab(page, 4); const f = page.locator("#files"); if (!(await f.evaluate((e) => e.open))) await f.locator("> summary").click(); await f.locator("input[type=file]").setInputFiles({ name: "Activities.csv", mimeType: "text/csv", buffer: Buffer.from(csv) }); await page.waitForTimeout(900); };
 const HEAD = "Activity Type,Date,Title,Distance,Time,Avg HR\n";
@@ -89,12 +89,12 @@ const local = (iso) => new Date(iso).toLocaleString("sv-SE", { timeZone: "Europe
   await f.locator("input").fill("65"); await f.locator("input").blur(); await en.page.waitForTimeout(300);
   const l = (await store(en.page)).p.lifts;
   ok(Object.keys(l).length === 1 && l[key].length === 3 && l[key][2][1] === 65, `and saves under the same key (${Object.keys(l).join(", ")})`);
-  await tab(en.page, 2); await en.page.locator("#lifts").waitFor({ timeout: 5000 }).catch(() => {});
-  const shown = (await en.page.locator("#lifts").innerText()).replace(/\s+/g, " ");
-  ok(/60 → 65/.test(shown) && !shown.includes(key) && !/[æøå]/i.test(shown), `Progress shows the English name (${shown.slice(0, 70)})`);
+  await tab(en.page, 2); await en.page.locator("#exercise").waitFor({ timeout: 5000 }).catch(() => {});
+  const shown = await en.page.locator("#exercise svg").getAttribute("aria-label");
+  ok(/from 60 to 65 kg over 3 sessions/.test(shown) && !shown.includes(key) && !/[æøå]/i.test(shown), `Progress shows the English name (${shown.slice(0, 70)})`);
   await en.browser.close();
   // a series saved under the English name by the earlier version is picked up and moved
-  const enName = shown.replace(/^.*?latest /, "").split(" · ")[0];
+  const enName = shown.split(":")[0];
   const old = await openApp({ lang: "en", at: "2026-11-25T09:00:00", patch: { ...strength, lifts: { [enName]: [["2026-11-18", 40]] } } });
   const g = old.page.locator(".today .ex-kg").first();
   ok(/last 40/.test(await g.innerText()), `a series under the English name (${enName}) is found`);

@@ -3,7 +3,7 @@
 import { openApp, mk, check } from "./seed.mjs";
 import { readFileSync } from "node:fs";
 const { ok, done } = check();
-const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then(() => page.waitForTimeout(200));
+const tab = (page, i) => page.locator(`[data-tab="${["today", "plan", "overblik", "coach", "more"][i]}"]`).click().then(() => page.waitForTimeout(200));
 // 1. event prep: 3 days before, the day before, and 4 days before (nothing)
 for (const [at, want] of [["2026-10-21T09:00:00", /★ Eventyrsport BakkeTrail om 3 dage Lørdag kl\. 10:00 · 25 km/], ["2026-10-23T09:00:00", /★ Eventyrsport BakkeTrail i morgen Lørdag kl\. 10:00 · 25 km/], ["2026-10-20T09:00:00", null]]) {
   const { browser, page, errors } = await openApp({ lang: "da", width: 390, at });

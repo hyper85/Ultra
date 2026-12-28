@@ -29,7 +29,7 @@ for (const [name, stored] of Object.entries(cases)) {
     const tabs = await page.locator("nav.tabbar button").count();
     // no usable profile at all: the questionnaire starts over (the right answer), otherwise the tabs must work
     if (!tabs && !/1 af \d+/.test(await page.locator("body").innerText())) problems.push(await page.locator("body").innerText().then((x) => "neither tabs nor questionnaire: " + x.slice(0, 60)));
-    for (let i = 0; i < tabs; i++) { await page.locator("nav.tabbar button").nth(i).click(); await page.waitForTimeout(200); if (await page.locator(".crash").count()) problems.push(`crash card on tab ${i}`); }
+    for (let i = 0; i < tabs; i++) { await page.locator(`[data-tab="${["today", "plan", "overblik", "coach", "more"][i]}"]`).click(); await page.waitForTimeout(200); if (await page.locator(".crash").count()) problems.push(`crash card on tab ${i}`); }
   } catch (e) { problems.push("hang or timeout: " + e.message.split("\n")[0].slice(0, 80)); }
   ok(!problems.length && !errs.length, `${name}: every tab opens${problems.length || errs.length ? " – " + [...problems, ...new Set(errs)].join(" | ") : ""}`);
   await browser.close();

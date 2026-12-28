@@ -1,5 +1,5 @@
 /* The coach's plan (trænerplan): the bundled src/data/coach-plan.json, or a plan the runner imported (JSON or Excel)
-   under Mere → Trænerplan. An import replaces only the plan – weeks, days, sessions, focus, events – and is kept in
+   under Indstillinger → Trænerplan. An import replaces only the plan – weeks, days, sessions, focus, events – and is kept in
    the profile as p.coachPlan = { data, importedAt, fileName }. It never touches the log: km, RPE, resting HR, sleep,
    weight and the watch data stay as they are.
 

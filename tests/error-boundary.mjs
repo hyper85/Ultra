@@ -3,7 +3,7 @@
    itself, not in a loop). node tests/error-boundary.mjs */
 import { openApp, check } from "./seed.mjs";
 const { ok, done } = check();
-const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then(() => page.waitForTimeout(300));
+const tab = (page, i) => page.locator(`[data-tab="${["today", "plan", "overblik", "coach", "more"][i]}"]`).click().then(() => page.waitForTimeout(300));
 {
   const { browser, ctx, page } = await openApp({ lang: "da", width: 390 });
   await ctx.route("**/assets/Dashboard-*.js", (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: 'throw new Error("boom in Overblik");' }));
@@ -23,7 +23,7 @@ const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then((
   await ctx.route("**/assets/Dashboard-*.js", (r) => r.abort());
   await tab(page, 2); await page.waitForTimeout(2500);
   ok(loads === 1, `missing chunk after a deploy: reloads once by itself (${loads})`);
-  await page.locator("nav.tabbar button").nth(2).click().catch(() => {}); await page.waitForTimeout(1500);
+  await page.locator('[data-tab="overblik"]').click().catch(() => {}); await page.waitForTimeout(1500);
   ok(loads === 1, `no reload loop (${loads})`);
   const txt = (await page.locator("body").innerText()).replace(/\n/g, " ");
   ok(/Der er kommet en ny udgave af appen\. Genindlæs for at fortsætte\./.test(txt), "then it says a new version is out, with Genindlæs");

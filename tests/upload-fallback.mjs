@@ -2,7 +2,7 @@
    stays open. node tests/upload-fallback.mjs */
 import { openApp, check } from "./seed.mjs";
 const { ok, done } = check();
-const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then(() => page.waitForTimeout(200));
+const tab = (page, i) => page.locator(`[data-tab="${["today", "plan", "overblik", "coach", "more"][i]}"]`).click().then(() => page.waitForTimeout(200));
 const days = []; for (let i = 27; i >= 0; i--) { const d = new Date(Date.UTC(2026, 9, 8) - i * 86400000).toISOString().slice(0, 10); days.push([`${d.slice(5, 7)}/${d.slice(8, 10)}/${d.slice(0, 4)}`, 46 + ((i * 7) % 5)]); }
 const csv = ",Resting Heart Rate\n" + days.map(([d, hr]) => `${d},${hr}`).join("\n") + "\n";
 {

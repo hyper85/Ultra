@@ -3,7 +3,7 @@
      no race week, no back-to-back; strength = no running; a 10 km race = a long run longer than the race, a 1-week
      taper, "Løbsspecifik"; an 83 km ultra keeps its back-to-back and 3-week taper
    - a new user picks the mode first and never sees the bundled Hammer Trail coach plan; "Kun styrke" counts sessions
-   - the owner (coachMode true) keeps the coach plan; Mere → Træningsform switches modes
+   - the owner (coachMode true) keeps the coach plan; Indstillinger → Træningsform switches modes
    - Slet historik: runs, log and the daily resting HR go, and older runs do not come back (reload, file import) */
 import { openApp, fresh, check, mk } from "./seed.mjs";
 import { build } from "esbuild";
@@ -11,7 +11,7 @@ import { mkdtempSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 const { ok, done } = check();
-const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then(() => page.waitForTimeout(300));
+const tab = (page, i) => page.locator(`[data-tab="${["today", "plan", "overblik", "coach", "more"][i]}"]`).click().then(() => page.waitForTimeout(300));
 const dir = mkdtempSync(join(tmpdir(), "ultra-modes-"));
 await build({ stdin: { contents: 'export { buildPlan, modeOf } from "./src/App.jsx";', resolveDir: process.cwd(), loader: "js" }, bundle: true, platform: "node", format: "esm", outfile: join(dir, "plan.mjs"), loader: { ".css": "empty", ".png": "empty", ".svg": "empty" }, jsx: "automatic", define: { "import.meta.env.VITE_SUPABASE_URL": "undefined", "import.meta.env.VITE_SUPABASE_ANON_KEY": "undefined", __APP_VERSION__: '"test"' }, logLevel: "silent" });
 const { buildPlan, modeOf } = await import(join(dir, "plan.mjs"));
@@ -50,7 +50,7 @@ const P = (o) => ({ startDate: "2026-11-02", raceDate: "", raceKm: "", currentKm
   ok(!/Trænerplan|trænerens plan|Brug trænerplanen/i.test(await page.locator("main").innerText()) && await page.locator("#raceday").count() === 0, "Plan: no coach-plan offer and no Løbsdag without a race");
   await tab(page, 4);
   const start = page.locator("details.acc", { has: page.locator("h2", { hasText: /^Start$/ }) }); await start.locator("> summary").click(); await page.waitForTimeout(150);
-  ok(!/Trænerplan/.test(await start.innerText()) && !/Hammer/i.test(await page.locator("main").innerText()), "Mere: no coach-plan switch and no Hammer Trail plan for a runner who never had one (they can still import their own coach's plan)");
+  ok(!/Trænerplan/.test(await start.innerText()) && !/Hammer/i.test(await page.locator("main").innerText()), "Indstillinger: no coach-plan switch and no Hammer Trail plan for a runner who never had one (they can still import their own coach's plan)");
   ok(errors.length === 0, `no errors ${errors.join(";")}`);
   await browser.close();
 }
@@ -108,7 +108,7 @@ const P = (o) => ({ startDate: "2026-11-02", raceDate: "", raceKm: "", currentKm
   await tab(page, 1); x = await body();
   ok(/UGE 4 1 \/ 3 styrkepas/i.test(x) && !/\d km/.test(x) && await page.locator(".ribbon").count() === 0, "Plan: sessions instead of km, no empty km chart");
   await tab(page, 2); x = await body();
-  ok(/Denne uge 1 \/ 3 styrkepas/.test(x) && !/Planen indtil nu/.test(x), "Fremskridt: the week tile counts sessions, no km-plan tile");
+  ok(/Denne uge 1 \/ 3 styrkepas/.test(x) && !/Planen indtil nu/.test(x), "Fremgang: the week tile counts sessions, no km-plan tile");
   await tab(page, 3); x = await body();
   ok(/Hvornår skal jeg lægge vægt på\?/.test(x) && !/lange tur|Foreslå plan ud fra mine tal/.test(x), "Træner: strength questions, no running-plan proposal");
   ok(errors.length === 0, `no errors ${errors.join(";")}`);

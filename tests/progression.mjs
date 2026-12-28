@@ -8,7 +8,7 @@
 import { openApp, check } from "./seed.mjs";
 import { progressionCap, scaleWeek, PROG } from "../src/progression.js";
 const { ok, done } = check();
-const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then(() => page.waitForTimeout(300));
+const tab = (page, i) => page.locator(`[data-tab="${["today", "plan", "overblik", "coach", "more"][i]}"]`).click().then(() => page.waitForTimeout(300));
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);
 // ---- the rule
 {

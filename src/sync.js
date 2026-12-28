@@ -68,7 +68,7 @@ export const inviteFriend = async (email) => {
 const stravaCall = async (op, extra = {}) => {
   const { data } = await supabase.auth.getSession();
   const token = data?.session?.access_token;
-  if (!token && op !== "config") throw new Error(t("Log ind under Mere → Konto for at forbinde Strava."));
+  if (!token && op !== "config") throw new Error(t("Log ind under Indstillinger → Konto for at forbinde Strava."));
   let r;
   try { r = await fetch("/api/strava", { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ op, ...extra }), signal: timeoutSignal() }); }
   catch { throw new Error(t("Kunne ikke kontakte serveren. Tjek din internetforbindelse.")); }
@@ -97,7 +97,7 @@ export const stravaDisconnect = () => stravaCall("disconnect");
 const garminCall = async (op, extra = {}) => {
   const { data } = await supabase.auth.getSession();
   const token = data?.session?.access_token;
-  if (!token) throw new Error(t("Log ind under Mere → Konto for at forbinde Garmin."));
+  if (!token) throw new Error(t("Log ind under Indstillinger → Konto for at forbinde Garmin."));
   let r;
   try { r = await fetch("/api/garmin", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ op, ...extra }), signal: timeoutSignal() }); }
   catch { throw new Error(t("Kunne ikke kontakte serveren. Tjek din internetforbindelse.")); }

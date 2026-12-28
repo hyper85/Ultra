@@ -5,7 +5,7 @@
 import { openApp, check } from "./seed.mjs";
 import { gzipSync } from "node:zlib";
 const { ok, done } = check();
-const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then(() => page.waitForTimeout(200));
+const tab = (page, i) => page.locator(`[data-tab="${["today", "plan", "overblik", "coach", "more"][i]}"]`).click().then(() => page.waitForTimeout(200));
 const FIT_EPOCH = 631065600;
 const build = ({ start, seconds, withSession = false, treadmill = false, name = "Tempo test" }) => {
   const parts = [];

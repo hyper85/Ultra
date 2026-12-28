@@ -64,7 +64,7 @@ export const PRESETS = [
 ];
 const presetKey = (sched) => PRESETS.find(([, , mk]) => mk().every((x, i) => x.avail === sched?.[i]?.avail))?.[0] || null;
 
-// The panels, in order: the welcome screen and the diet step are gone (diet lives under Mere → Kost).
+// The panels, in order: the welcome screen and the diet step are gone (diet lives under Indstillinger → Kost).
 const ORDER = [0, 1, 2, 3, 4, 5, 7]; // 0 = training mode; "Kun styrke" and "Form uden løb" skip the race, "Kun styrke" the running form
 export default function Onboarding({ initial, DAYS, AVAIL, LEVELS, buildPlan, onDone, rerun }) {
   const [step, setStep] = useState(0);
@@ -128,7 +128,7 @@ export default function Onboarding({ initial, DAYS, AVAIL, LEVELS, buildPlan, on
           <LangSwitch className="corner" />
           <h2 style={{ paddingRight: 150 }}>{t("Hvad vil du træne?")}</h2>
           {rerun && <p className="muted">{t("Dine nuværende svar er udfyldt på forhånd.")}</p>}
-          <p className="muted">{t("Du kan skifte når som helst under Mere → Træningsform.")}</p>
+          <p className="muted">{t("Du kan skifte når som helst under Indstillinger → Træningsform.")}</p>
           <div className="ob-cards mode-cards">
             {MODES.map(([k, n, s]) => <button key={k} type="button" className={mode === k ? "on" : ""} aria-pressed={mode === k} onClick={() => setD({ ...d, mode: k, liftCount: k === "strength" ? Math.max(3, d.liftCount ?? 2) : k === "hybrid" ? Math.max(3, d.liftCount ?? 2) : d.liftCount })}><b>{t(n)}</b><span>{t(s)}</span></button>)}
           </div>
@@ -306,7 +306,7 @@ export default function Onboarding({ initial, DAYS, AVAIL, LEVELS, buildPlan, on
               ))}
             </div>}
           </div>
-          <p className="muted" style={{ margin: "0 4px" }}>{t("Kost og styrke følger med: dagens tal på I dag, alt under Mere.")}</p>
+          <p className="muted" style={{ margin: "0 4px" }}>{t("Kost og styrke følger med: dagens tal på I dag, alt under Indstillinger.")}</p>
           <div className="ob-nav"><button className="btn ghost" onClick={back}>{t("Tilbage")}</button></div>
         </section>
       )}

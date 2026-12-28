@@ -14,7 +14,7 @@ export const DIETS = [
 ];
 export const INTOL = ["Laktose", "Gluten", "Nødder"];
 
-/* Training modes (App.jsx modeOf, the questionnaire's first step, Mere → Træningsform). Danish; shown with t(). */
+/* Training modes (App.jsx modeOf, the questionnaire's first step, Indstillinger → Træningsform). Danish; shown with t(). */
 export const MODES = [
   ["race", "Løb mod et løb", "5 km til ultra. En plan frem til løbsdagen med nedtrapning."],
   ["hybrid", "Hybrid – løb og styrke", "Styrke og løb vægtes lige: op til 6 styrkepas som split og en lidt lavere løbetop. Med eller uden løb."],

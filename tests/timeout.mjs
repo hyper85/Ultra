@@ -7,7 +7,7 @@ await ctx.addInitScript(() => { globalThis.__ULTRA_NET_TIMEOUT = 1500; });
 await page.reload({ waitUntil: "networkidle" });
 let calls = 0;
 await page.route("**/api/coach", () => { calls++; /* never answers */ });
-await page.locator("nav.tabbar button").nth(3).click(); await page.waitForTimeout(300);
+await page.locator('[data-tab="coach"]').click(); await page.waitForTimeout(300);
 await page.locator(".composer textarea").fill("Hvordan griber jeg denne uge an?");
 await page.locator(".composer button[type=submit]").click();
 await page.waitForTimeout(400);

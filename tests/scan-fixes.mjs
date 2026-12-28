@@ -6,7 +6,7 @@
    - the coach plan with a later questionnaire start date: no duplicate weeks in the log (React keys) */
 import { openApp, check } from "./seed.mjs";
 const { ok, done } = check();
-const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then(() => page.waitForTimeout(350));
+const tab = (page, i) => page.locator(`[data-tab="${["today", "plan", "overblik", "coach", "more"][i]}"]`).click().then(() => page.waitForTimeout(350));
 {
   const { hrZoneWeeks } = await import("../src/insights.js");
   const acts = { a: { id: "a", day: "2026-11-10", km: 8, min: 50, hr: 44, type: "Run" }, b: { id: "b", day: "2026-11-11", km: 8, min: 45, hr: 200, type: "Run" } };

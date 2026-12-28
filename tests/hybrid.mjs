@@ -3,7 +3,7 @@
    the coach plan and the default ultra style are unchanged. node tests/hybrid.mjs */
 import { openApp, check } from "./seed.mjs";
 const { ok, done } = check();
-const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then(() => page.waitForTimeout(250));
+const tab = (page, i) => page.locator(`[data-tab="${["today", "plan", "overblik", "coach", "more"][i]}"]`).click().then(() => page.waitForTimeout(250));
 // engine
 {
   const { buildStrength, HYBRID_MAX } = await import("../src/strength.js");

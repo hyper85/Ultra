@@ -8,7 +8,7 @@ for (const lang of ["da", "en"]) {
   const { browser, page, errors } = await openApp({ lang, at: "2026-12-28T09:00:00", logPatch: L });
   const today = (await page.locator("main").innerText()).replace(/\s+/g, " ");
   const recap = (today.match(/(Sidste uge|Last week):.*?ACWR \d[.,]\d\d/) || [""])[0];
-  await page.locator("nav.tabbar button").nth(2).click(); await page.waitForTimeout(500);
+  await page.locator('[data-tab="overblik"]').click(); await page.waitForTimeout(500);
   const v = (await page.locator(".tiles .tile", { has: page.locator("small", { hasText: "ACWR" }) }).first().locator("b").innerText()).replace(/^~/, "").trim();
   const sep = lang === "da" ? "," : ".";
   ok(/ACWR \d[.,]\d\d/.test(recap) && recap.includes(`ACWR 0${sep}`), `${lang}: the recap writes ACWR with "${sep}" (${recap})`);

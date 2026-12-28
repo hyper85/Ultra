@@ -12,7 +12,7 @@ const us = (d) => `${d.slice(5, 7)}/${d.slice(8, 10)}/${d.slice(0, 4)}`;
 const csv = ",Resting Heart Rate\n" + days.map(([d, hr]) => `${us(d)},${hr}`).join("\n") + "\n";
 writeFileSync(join(dir, "Resting_Heart_Rate-2026-10-08.csv"), csv);
 writeFileSync(join(dir, "Screenshot_20261022.jpg"), Buffer.from("ffd8ffe000104a46494600010100000100010000ffd9", "hex"));
-const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then(() => page.waitForTimeout(200));
+const tab = (page, i) => page.locator(`[data-tab="${["today", "plan", "overblik", "coach", "more"][i]}"]`).click().then(() => page.waitForTimeout(200));
 {
   const { browser, page, errors } = await openApp({ lang: "da", width: 390 });
   await tab(page, 4);

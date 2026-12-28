@@ -172,7 +172,7 @@ export default async function handler(req, res) {
   const lang = body?.lang === "en" ? "en" : "da";
   const L = (da, en) => (lang === "en" ? en : da); // user-facing messages follow the app's language
   const caller = await coachCaller(req);
-  if (caller.status === 401) return json(res, 401, { login: true, error: caller.why === "login" ? L("Log ind under Mere → Konto for at bruge AI-træneren.", "Log in under More → Account to use the AI coach.") : L("Din session er udløbet. Log ind igen for at bruge AI-træneren.", "Your session has expired. Log in again to use the AI coach.") });
+  if (caller.status === 401) return json(res, 401, { login: true, error: caller.why === "login" ? L("Log ind under Indstillinger → Konto for at bruge AI-træneren.", "Log in under Settings → Account to use the AI coach.") : L("Din session er udløbet. Log ind igen for at bruge AI-træneren.", "Your session has expired. Log in again to use the AI coach.") });
   if (caller.id && overRate(caller.id)) return json(res, 429, { error: L("Du har stillet mange spørgsmål den sidste time. Prøv igen lidt senere.", "You have asked a lot of questions in the last hour. Try again a little later.") });
   const question = String(body?.question || "").trim().slice(0, 800);
   const history = Array.isArray(body?.history) ? body.history.slice(-8) : [];

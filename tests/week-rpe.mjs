@@ -28,7 +28,7 @@ const week = { ...run("2026-10-26", 5, 33, 145), ...run("2026-10-28", 9, 50, 160
 }
 { // the log flags the finished week, and its ACWR rises once the runs' RPE is used
   const { browser, page } = await openApp({ lang: "da", width: 390, at: "2026-11-02T09:00:00", extraActs: week, logPatch: { "2026-10-26": { km: 42, rpe: 2, auto: true } } });
-  await page.locator("nav.tabbar button").nth(2).click(); await page.waitForTimeout(250);
+  await page.locator('[data-tab="overblik"]').click(); await page.waitForTimeout(250);
   await page.locator(".segment button, [role=tab]").nth(1).click(); await page.waitForTimeout(250);
   const flag = page.locator(".rpe-flag");
   ok(await flag.count() === 1, "the log marks the week with a typed RPE far from its runs");

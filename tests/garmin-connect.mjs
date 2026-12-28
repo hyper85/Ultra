@@ -1,4 +1,4 @@
-/* Mere → Garmin with a logged-in user: paste a key, the server (mocked /api/garmin) checks it, then a sync lands resting
+/* Indstillinger → Garmin with a logged-in user: paste a key, the server (mocked /api/garmin) checks it, then a sync lands resting
    HR, sleep and HRV day by day in the profile store and as weekly values in the log (typed values kept). Needs the
    auth build: VITE_SUPABASE_URL=http://localhost:4175/sb VITE_SUPABASE_ANON_KEY=anon npx vite build --outDir <dir>
    and npx vite preview --port 4175 --outDir <dir>. node tests/garmin-connect.mjs */
@@ -33,9 +33,9 @@ await ctx.route("**/api/garmin", async (r) => {
 });
 const page = await ctx.newPage(); const errors = []; page.on("pageerror", (e) => errors.push(e.message));
 await page.goto(URL0, { waitUntil: "networkidle" }); await page.waitForTimeout(800);
-await page.locator("nav.tabbar button").nth(4).click(); await page.waitForTimeout(300);
+await page.locator('[data-tab="more"]').click(); await page.waitForTimeout(300);
 const g = page.locator("details#garmin");
-ok(await g.count() === 1, "Garmin section under Mere");
+ok(await g.count() === 1, "Garmin section under Indstillinger");
 await g.locator("summary").click(); await page.waitForTimeout(200);
 ok(/Ikke forbundet/.test(await g.locator("summary").textContent()), "summary: not connected");
 const input = g.locator("input[type=password]");
@@ -61,7 +61,7 @@ ok(lg["2026-10-26"]?.hrAuto && lg["2026-10-26"]?.hrv > 0, "a new week gets resti
 const ls = await page.evaluate(() => Object.keys(localStorage).filter((k) => localStorage.getItem(k).includes("GOOD-KEY")));
 ok(ls.length === 0, "the key is nowhere in localStorage");
 // Overblik: the day-by-day resting HR chart now has the days
-await page.locator("nav.tabbar button").nth(2).click(); await page.waitForTimeout(300);
+await page.locator('[data-tab="overblik"]').click(); await page.waitForTimeout(300);
 ok(await page.locator("#chart-hr-days").count() === 1, "resting HR day by day on Overblik");
 // reload: status says connected and syncs silently
 await page.reload({ waitUntil: "networkidle" }); await page.waitForTimeout(1200);
@@ -73,7 +73,7 @@ ok(calls.filter((x) => x.op === "sync").length === 2, "foreground within 15 min:
 await page.evaluate(() => { window.__skew = 16 * 60000; document.dispatchEvent(new Event("visibilitychange")); }); await page.waitForTimeout(800);
 ok(calls.filter((x) => x.op === "sync").length === 3, `foreground after 15 min: Garmin syncs by itself (${calls.filter((x) => x.op === "sync").length})`);
 ok(syncs[0].full === true && syncs[1].full === false, `the first sync after a parser update asks for the full range, the next does not (${syncs.map((x) => x.full)})`);
-await page.locator("nav.tabbar button").nth(4).click(); await page.waitForTimeout(300);
+await page.locator('[data-tab="more"]').click(); await page.waitForTimeout(300);
 await page.locator("details#garmin summary").click(); await page.waitForTimeout(200);
 ok(/forbundet · synk/.test(await page.locator("details#garmin summary").textContent()), "summary: connected with last sync");
 await page.locator("details#garmin").getByRole("button", { name: "Afbryd Garmin" }).click(); await page.waitForTimeout(500);

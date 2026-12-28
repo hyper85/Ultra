@@ -1,6 +1,7 @@
 import { t } from "./i18n.js";
 import { isFIT, fitActivities } from "./fit.js";
 import { karvonen, hrShare } from "./hr.js";
+import { SPORTS } from "./sports.js";
 
 /* ================= dates ================= */
 export const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -26,7 +27,9 @@ export const kind = (type) => {
 };
 // Sessions without kilometres (strength, HIIT, cycling, swimming) count by minutes × RPE (session-RPE).
 export const XTYPES = [["Walk", "Gang"], ["Strength", "Styrke"], ["HIIT", "HIIT"], ["Ride", "Cykling"], ["Workout", "Andet"]];
-const STRAVA_LABELS = { weighttraining: "Styrke", highintensityintervaltraining: "HIIT", crossfit: "Crossfit", ride: "Cykling", virtualride: "Cykling", ebikeride: "Cykling", gravelride: "Cykling", mountainbikeride: "Cykling", swim: "Svømning", yoga: "Yoga", elliptical: "Crosstrainer", stairstepper: "Trappemaskine", rowing: "Roning", workout: "Andet", pilates: "Pilates", walk: "Gang", hike: "Vandring", strengthtraining: "Styrke", cardio: "Cardio" };
+const STRAVA_LABELS = { weighttraining: "Styrke", highintensityintervaltraining: "HIIT", crossfit: "Crossfit", ride: "Cykling", virtualride: "Cykling", ebikeride: "Cykling", gravelride: "Cykling", mountainbikeride: "Cykling", swim: "Svømning", yoga: "Yoga", elliptical: "Crosstrainer", stairstepper: "Trappemaskine", rowing: "Roning", workout: "Andet", pilates: "Pilates", walk: "Gang", hike: "Vandring", strengthtraining: "Styrke", cardio: "Cardio" , boxing: "Boksning", kickboxing: "Kickboxing", mma: "MMA", mixedmartialarts: "MMA", martialarts: "Kampsport", muaythai: "Thaiboksning", bjj: "Brasiliansk jiu-jitsu", wrestling: "Brydning", judo: "Judo", karate: "Karate", taekwondo: "Taekwondo", padel: "Padel", tennis: "Tennis", badminton: "Badminton", squash: "Squash", soccer: "Fodbold", handball: "Håndbold", basketball: "Basketball", volleyball: "Volleyball", rowing: "Roning", hike: "Vandring", rockclimbing: "Klatring", nordicski: "Langrend", alpineski: "Alpint skiløb", yoga: "Yoga", dance: "Dans"};
+// The label of an activity: the sport of a session from Træning (the watch may call it "Workout"), else its type.
+export const actLabel = (a) => a?.label || (a?.sport && t(SPORTS.find((s) => s.k === a.sport)?.n || "")) || xLabel(a?.type);
 // Display label for a session type, translated. XTYPES and STRAVA_LABELS stay Danish (the dictionary has them).
 export const xLabel = (type) => { const l = XTYPES.find(([k]) => k === type)?.[1] || STRAVA_LABELS[String(type || "").toLowerCase().replace(/[^a-z]/g, "")]; return l ? t(l) : type ? String(type).replace(/([a-z])([A-Z])/g, "$1 $2") : t("Andet"); };
 
@@ -420,6 +423,21 @@ export const findDuplicate = (a, existing) => {
   for (const b of existing) {
     if (b.day !== a.day) continue;
     const eitherManual = manual || b.source === "Manuel";
+    // A session from Træning (workouts.js). Two of them are never the same one. Against another copy: with km on both
+    // sides the distance decides, as below; without, the watch may have called boxing "Workout", so the time it covers
+    // decides, or (typed in afterwards) the same sport, or no known sport, with about the same length.
+    if (a.sport || b.sport) {
+      if (a.sport && b.sport) continue;
+      if (a.km > 0 && b.km > 0) { if (kind(a.type) !== kind(b.type)) continue; }
+      else {
+        if (a.source === b.source || a.km > 0 || b.km > 0 || kind(a.type) === "run" || kind(b.type) === "run") continue;
+        const [x, y] = [a, b].map((v) => { const s0 = new Date(v.date).getTime(); return [s0, s0 + (v.min || 0) * 60000]; });
+        const both = Math.min(x[1], y[1]) - Math.max(x[0], y[0]), long = Math.max(x[1] - x[0], y[1] - y[0]);
+        const plain = /^(workout|cardio|other|andet|sport)$/i.test((a.sport ? b : a).type || "");
+        if ((both > 0 && both >= 0.6 * long) || ((plain || xLabel(a.type) === xLabel(b.type)) && Math.abs((a.min || 0) - (b.min || 0)) <= Math.max(10, 0.2 * Math.max(a.min || 0, b.min || 0)))) return b.id;
+        continue;
+      }
+    }
     // A manual entry carries no exact start time: same day + similar distance is the same run.
     if (!eitherManual && Math.abs(new Date(b.date).getTime() - t) > 10 * 60000) continue;
     // Sessions without km: same day, same kind of session (Styrke = Strength = WeightTraining), minutes within 20 %
@@ -437,6 +455,7 @@ export const findDuplicate = (a, existing) => {
 // indoors). Recomputed on the watch's exact distance.
 const carryTyped = (typed, watch) => ({
   ...(typed.rpe && !watch.rpe ? { rpe: typed.rpe } : {}),
+  ...(typed.sport ? { sport: typed.sport, ...(typed.title ? { title: typed.title } : {}), ...(typed.label ? { label: typed.label } : {}), ...(typed.sets ? { sets: typed.sets } : {}) } : {}), // a session from Træning keeps its sets
   ...(typed.incline > 0 && !(watch.vert > 0) ? { incline: typed.incline, vert: Math.round(watch.km * 10 * typed.incline), treadmill: true } : {}),
 });
 // Set or clear the treadmill incline (%) on a stored run, e.g. one fetched from Strava. Clearing removes the climb.
@@ -467,7 +486,8 @@ export const mergeActivities = (acts, parsed) => {
     const dup = findDuplicate(a, Object.values(next).filter((b) => b.day === a.day));
     if (dup) {
       const old = next[dup];
-      if (old.source === "Manuel" && a.source !== "Manuel") { delete next[dup]; next[a.id] = { ...a, ...carryTyped(old, a) }; replaced++; }
+      if (a.sport && !old.sport) { next[dup] = { ...old, ...carryTyped(a, old) }; enriched++; } // the sets go on the copy that is there
+      else if (old.source === "Manuel" && a.source !== "Manuel") { delete next[dup]; next[a.id] = { ...a, ...carryTyped(old, a) }; replaced++; }
       else enrich(dup, a);
       continue;
     }

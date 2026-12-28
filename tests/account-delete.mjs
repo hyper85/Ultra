@@ -40,7 +40,7 @@ const { ok, done } = check();
   const page = await ctx.newPage(); const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   let alertText = ""; page.on("dialog", (d) => { alertText = d.message(); d.accept(); });
   await page.goto(process.env.ULTRA_AUTH_URL || "http://localhost:4175/", { waitUntil: "networkidle" }); await page.waitForTimeout(800);
-  await page.locator("nav.tabbar button").nth(4).click(); await page.waitForTimeout(300);
+  await page.locator('[data-tab="more"]').click(); await page.waitForTimeout(300);
   const konto = page.locator("details#konto"); if (!(await konto.evaluate((d) => d.open))) await konto.locator("summary").click();
   await konto.getByRole("button", { name: "Slet min konto" }).click(); await page.waitForTimeout(150);
   ok(calls === 0 && /Er du sikker\?/.test(await konto.locator(".del-acc").innerText()), "first tap only asks");

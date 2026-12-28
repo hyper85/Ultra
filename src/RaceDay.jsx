@@ -50,7 +50,7 @@ export default function RaceDay({ p, easyPace, racePace, raceBasis, onGoal, lapP
   const [ticks, setTicks] = useState(loadKit);
   const toggle = (id) => { const n = { ...ticks, [id]: !ticks[id] }; setTicks(n); saveKit(n); };
   const all = kit.flatMap((s) => s.items); const done = all.filter((x) => ticks[x.id]).length;
-  if (!km) return <p className="muted">{t("Skriv løbets distance under Mere → Løbet, så regner appen pacing, mad og pakkeliste ud.")}</p>;
+  if (!km) return <p className="muted">{t("Skriv løbets distance under Indstillinger → Løbet, så regner appen pacing, mad og pakkeliste ud.")}</p>;
   return (
     <div className="raceday">
       <div className="seg" role="tablist">

@@ -27,10 +27,10 @@ Vercel-deploy opdaterer også Android-appen uden ny upload.
 
 - [ ] **Udviklerkonto** (engangsbetaling). Nye personlige konti skal køre en lukket test med mindst 12 testere i
       14 dage, før appen kan gå i produktion.
-- [x] **Sletning af konto i appen**: Mere → Konto → Slet min konto (api/account.js). Sletter Strava-forbindelse
+- [x] **Sletning af konto i appen**: Indstillinger → Konto → Slet min konto (api/account.js). Sletter Strava-forbindelse
       (tilbagekaldes hos Strava), Garmin-nøgle, synkroniserede data og login.
 - [ ] **Web-side til sletning** (Play Console spørger efter en URL): en side, der forklarer, at man logger ind og
-      bruger Mere → Konto → Slet min konto, eller skriver til kontakt-e-mailen.
+      bruger Indstillinger → Konto → Slet min konto, eller skriver til kontakt-e-mailen.
 - [ ] **Privatlivspolitik** på en offentlig URL. Udkast i `docs/privacy-draft.md`. Skal læses og udfyldes af dig.
 - [ ] **Data safety-formularen** (Play Console). Se afsnit 4.
 - [ ] **Health apps-erklæringen** (Play Console). Appen viser helbredsdata (puls, hvilepuls, søvn, HRV, vægt).
