@@ -71,6 +71,7 @@ export function cleanProfile(p) {
   if ("historyFrom" in c && !validDay(c.historyFrom)) delete c.historyFrom;
   if ("lifts" in c) c.lifts = cleanLifts(c.lifts);
   if ("removed" in c) c.removed = cleanRemoved(c.removed);
+  if ("sick" in c && !(isObj(c.sick) && validDay(c.sick.from) && (c.sick.to == null || (validDay(c.sick.to) && c.sick.to >= c.sick.from)))) delete c.sick;
   if ("coachPlan" in c && c.coachPlan != null && !isObj(c.coachPlan)) delete c.coachPlan;
   return c;
 }

@@ -17,6 +17,7 @@ import { addRemoved, dropRemoved } from "./removed.js";
 import { timeoutSignal } from "./net.js";
 import { readinessFor } from "./readiness.js";
 import { progressionCap, scaleWeek } from "./progression.js";
+import { sickState, applySick } from "./sick.js";
 import { parseQuick, speechCtor } from "./quicklog.js";
 import { quoteFor } from "./quotes.js";
 import { fitnessReport } from "./fitness.js";
@@ -1311,19 +1312,32 @@ export default function App() {
       adjusted: { kind: "progression", label: t("Justeret: {reason}", { reason }), amount, cap: prog.cap, basis: prog.basis, lastActual: prog.lastActual, avg: prog.avg, reason, original: curBase.days, originalKm: curBase.km, originalQuality: curBase.quality, from: 0 } };
   }, [prog, curBase]);
   // Both rules at once: the lower week wins.
-  const adjRow = acwrRow && progRow ? (progRow.km < acwrRow.km ? progRow : acwrRow) : acwrRow || progRow;
+  const adjBase = acwrRow && progRow ? (progRow.km < acwrRow.km ? progRow : acwrRow) : acwrRow || progRow;
+  // Syg (sick.js): while ill the plan rests, then a gentle return. It works on top of the other adjustments and wins.
+  const sickSt = sickState(p.sick, todayStr);
+  const sickRow = useMemo(() => {
+    if (!sickSt) return null;
+    const r = applySick(adjBase || curBase, sickSt, curBase.key);
+    if (!r) return null;
+    const label = sickSt.phase === "sick" ? t("Syg siden {date}", { date: fmt(parseLocal(sickSt.from)) }) : t("Tilbage efter sygdom: dag {d} af {n}", { d: sickSt.day, n: sickSt.len });
+    return { ...r, adjusted: { kind: "sick", label, reason: label, original: curBase.days, originalKm: curBase.km, originalQuality: curBase.quality, from: 0 } };
+  }, [JSON.stringify(sickSt), adjBase, curBase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const adjRow = sickRow || adjBase;
+  const startSick = () => setP((prev) => ({ ...prev, sick: { from: ymd(new Date()) } }));
+  const endSick = () => setP((prev) => ({ ...prev, sick: { ...(prev.sick || {}), to: ymd(new Date()) } }));
+  const clearSick = () => setP((prev) => { const { sick: _s, ...rest } = prev; return rest; });
   const cur = adjRow && !showOriginal ? adjRow : curBase;
   // The progression cap is kept in the log for the week (log[week].adjusted, reason "progression") so the history, the
   // other device and the AI coach see why the week was lower; it is removed again when the cap no longer applies.
   useEffect(() => {
     if (!ready) return;
     const l = logRef.current || {}; const has = l[curBase.key]?.adjusted?.reason === "progression" ? l[curBase.key].adjusted : null;
-    const want = adjRow?.adjusted.kind === "progression" ? { reason: "progression", cap: adjRow.adjusted.cap, basis: adjRow.adjusted.basis, lastKm: adjRow.adjusted.lastActual, originalKm: curBase.km, km: adjRow.km } : null;
+    const want = adjBase?.adjusted.kind === "progression" ? { reason: "progression", cap: adjBase.adjusted.cap, basis: adjBase.adjusted.basis, lastKm: adjBase.adjusted.lastActual, originalKm: curBase.km, km: adjBase.km } : null;
     if (JSON.stringify(has) === JSON.stringify(want)) return;
     const week = { ...(l[curBase.key] || {}) }; if (want) week.adjusted = want; else delete week.adjusted;
     const next = { ...l }; if (Object.keys(week).length) next[curBase.key] = week; else delete next[curBase.key];
     saveLog(next);
-  }, [ready, curBase.key, curBase.km, adjRow?.km, adjRow?.adjusted.kind, adjRow?.adjusted.cap]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, curBase.key, curBase.km, adjBase?.km, adjBase?.adjusted.kind, adjBase?.adjusted.cap]); // eslint-disable-line react-hooks/exhaustive-deps
   // Strength this week: the coach's fixed sessions, or the app's program dosed by phase, body goal and equipment.
   // One generator for every week: the week number rotates the exercises. On the coach plan the sessions are the trail
   // pair (A legs, B back + core) and keep the coach's day letters (B Tuesday, A Wednesday) via coachOrder().
@@ -1414,7 +1428,7 @@ export default function App() {
       return `${dn} ${parseLocal(day).getDate()}/${parseLocal(day).getMonth() + 1}: ${done.length ? done.join(" | ") + (ev ? ` (★ ${ev.name})` : "") : future ? `(${planned})` : `– (${planned})`}`;
     });
     const well = [l.rpe ? `RPE ${l.rpe}${l.rpeAuto ? "~" : ""}` : null, l.hr ? t("hvilepuls {n}", { n: l.hr }) : null, l.sleep ? t("søvn {h} t", { h: num(l.sleep) }) : null, l.wt ? t("vægt {n} kg", { n: num(l.wt) }) : null, a ? `ACWR ${num(a.v, 2)}${a.est ? "~" : ""}` : null].filter(Boolean).join(" · ");
-    const notes = [r.key === cur.key && adjRow ? (adjRow.adjusted.kind === "progression" ? adjRow.adjusted.label : `${t("Trænerråd")}: ${adjRow.adjusted.reason}`) : null, r.recovery ? t("Restitution efter {name}", { name: r.recovery.after }) : null, ...Object.values(r.events || {}).map((e) => `★ ${e.name}${e.km ? ` ${e.km} km` : ""}`), ...(r.sched || []).map((d, i) => (d?.note ? `${DAYS[i]}: ${d.note}` : null))].filter(Boolean);
+    const notes = [r.key === cur.key && adjRow ? (adjRow.adjusted.kind !== "acwr" ? adjRow.adjusted.label : `${t("Trænerråd")}: ${adjRow.adjusted.reason}`) : null, r.recovery ? t("Restitution efter {name}", { name: r.recovery.after }) : null, ...Object.values(r.events || {}).map((e) => `★ ${e.name}${e.km ? ` ${e.km} km` : ""}`), ...(r.sched || []).map((d, i) => (d?.note ? `${DAYS[i]}: ${d.note}` : null))].filter(Boolean);
     return [head, tot, "", ...lines, "", well, notes.length ? `${t("Noter")}: ${notes.join("; ")}` : null].filter((x) => x != null).join("\n");
   };
   const [sendMsg, setSendMsg] = useState(null);
@@ -1457,7 +1471,8 @@ export default function App() {
   const rest = qState !== "ahead" && lState === "done" ? t("Resten af ugen roligt") : null;
   let advice = [qText, lText, rest].filter(Boolean).join(" · ") + ".";
   let warn = false;
-  if (adjRow && adjRow.adjusted.kind === "progression") advice = adjRow.adjusted.basis === "avg3" ? t("Ugen er sat til {km} km: højst 25 % over snittet af dine sidste 3 uger ({amount}). Den hårde session står som planlagt.", { km: adjRow.km, amount: adjRow.adjusted.amount }) : t("Ugen er sat til {km} km: højst 25 % over sidste uges {amount}. Den hårde session står som planlagt.", { km: adjRow.km, amount: adjRow.adjusted.amount });
+  if (adjRow && adjRow.adjusted.kind === "sick") { advice = sickSt.phase === "sick" ? t("Syg: planen holder pause. Løb først igen, når du har været feberfri i et døgn.") : t("Tilbage efter sygdom: kun roligt i {n} dage, ingen hårde pas eller back-to-back. De tabte km hentes ikke ind.", { n: sickSt.len }); warn = sickSt.phase === "sick"; }
+  else if (adjRow && adjRow.adjusted.kind === "progression") advice = adjRow.adjusted.basis === "avg3" ? t("Ugen er sat til {km} km: højst 25 % over snittet af dine sidste 3 uger ({amount}). Den hårde session står som planlagt.", { km: adjRow.km, amount: adjRow.adjusted.amount }) : t("Ugen er sat til {km} km: højst 25 % over sidste uges {amount}. Den hårde session står som planlagt.", { km: adjRow.km, amount: adjRow.adjusted.amount });
   else if (adjRow) { advice = t("Trænerråd ({reason}): ugen er skåret ned til {km} km. Kun roligt, puls under {hr}.", { reason: adjRow.adjusted.reason, km: adjRow.km, hr: hrCap70 }); warn = true; }
   else if (cur.recovery) advice = t("Restitution efter {name}: {km} km, kun roligt. {acwr}", { name: cur.recovery.after, km: cur.km, hr: hrCap70, acwr: loadHigh ? t("Høj ACWR ({v}) er ventet efter eventet.", { v: dec2(Math.max(lastA || 0, curA || 0)) }) : "" });
   else if (cur.unplaced >= 3) { advice = t('Din hverdag giver plads til {km} af de {target} km, planen gerne vil have i denne uge. Enten åbner du en dag mere under "Din hverdag", eller også accepterer du de {km} km – det er ikke en fejl at leve et normalt liv.', { km: cur.km, target: cur.target }); warn = true; }
@@ -1479,7 +1494,7 @@ export default function App() {
   const [coachQ, setCoachQ] = useState("");
   const coachQRef = useRef(null); // the composer textarea: grows with the text, shrinks back after a send
   // Body goal, strength and today's nutrition targets, so the coach can answer about lifting and food too.
-  const coachExtra = () => { const ti = (new Date().getDay() + 6) % 7; const v = cur.days[ti] || 0; const dt = dayTypeOf({ km: v, isLong: ti === cur.longDay, isHard: ti === cur.qDay, isRace: cur.isRace && ti === cur.longDay, lift: liftDays.includes(ti) }); const n = nutritionFor(dt); return { form: fitness ? { vo2max: fitness.vo2, målt: fitness.measured, kategori: fitness.category, percentil_for_alder_og_køn: fitness.percentile, fitnessalder: fitness.ageFloor ? "under 25" : fitness.fitnessAge } : null, krop_mål: p.body || "keep", træningsstil: plan.coach ? "trænerplan" : { race: "løb mod et løb", hybrid: "hybrid (styrke og løb vægtes lige)", strength: "kun styrke (ingen løbeplan)", fitness: "form uden løb (løbende plan, ingen løbsdato)" }[mode], styrke: { pas_pr_uge: liftDays.length, dage: liftDays.map((i) => DAYS[i]), udstyr: gearLabel(p.gear), pas: strengthPlan.sessions.map((x) => `${x.name}: ${x.exercises.map((e) => e.label || e.name).join(", ")}`), ...(p.lifts && Object.keys(p.lifts).length ? { seneste_kg: Object.fromEntries(Object.entries(p.lifts).slice(0, 24).map(([n, rows]) => [n, { kg: rows[rows.length - 1][1], dag: rows[rows.length - 1][0], pas: rows.length }])) } : {}) }, kost_i_dag: { dagtype: n.targets.dayType, kcal: n.targets.kcal, protein_g: n.targets.protein, kulhydrat_g: n.targets.carbs, fedt_g: n.targets.fat } }; };
+  const coachExtra = () => { const ti = (new Date().getDay() + 6) % 7; const v = cur.days[ti] || 0; const dt = dayTypeOf({ km: v, isLong: ti === cur.longDay, isHard: ti === cur.qDay, isRace: cur.isRace && ti === cur.longDay, lift: liftDays.includes(ti) }); const n = nutritionFor(dt); return { form: fitness ? { vo2max: fitness.vo2, målt: fitness.measured, kategori: fitness.category, percentil_for_alder_og_køn: fitness.percentile, fitnessalder: fitness.ageFloor ? "under 25" : fitness.fitnessAge } : null, krop_mål: p.body || "keep", syg: sickSt ? (sickSt.phase === "sick" ? { status: "syg nu", siden: sickSt.from, dag: sickSt.day } : { status: "tilbage efter sygdom", syg_fra: sickSt.from, rask_fra: sickSt.to, dag: sickSt.day, af: sickSt.len }) : null, træningsstil: plan.coach ? "trænerplan" : { race: "løb mod et løb", hybrid: "hybrid (styrke og løb vægtes lige)", strength: "kun styrke (ingen løbeplan)", fitness: "form uden løb (løbende plan, ingen løbsdato)" }[mode], styrke: { pas_pr_uge: liftDays.length, dage: liftDays.map((i) => DAYS[i]), udstyr: gearLabel(p.gear), pas: strengthPlan.sessions.map((x) => `${x.name}: ${x.exercises.map((e) => e.label || e.name).join(", ")}`), ...(p.lifts && Object.keys(p.lifts).length ? { seneste_kg: Object.fromEntries(Object.entries(p.lifts).slice(0, 24).map(([n, rows]) => [n, { kg: rows[rows.length - 1][1], dag: rows[rows.length - 1][0], pas: rows.length }])) } : {}) }, kost_i_dag: { dagtype: n.targets.dayType, kcal: n.targets.kcal, protein_g: n.targets.protein, kulhydrat_g: n.targets.carbs, fedt_g: n.targets.fat } }; };
   const [coachBusy, setCoachBusy] = useState(false);
   const [coachErr, setCoachErr] = useState(null);
   // Ugens gennemgang: the AI coach's review of the last full week, kept per week on this device (like the chat).
@@ -1776,7 +1791,7 @@ export default function App() {
         {updateReady && <div className="advice update"><span><b>{t("Ny udgave klar.")}</b> {t("Genindlæs for at få den.")}</span><button className="btn small" type="button" onClick={() => window.location.reload()}>{t("Opdater")}</button></div>}
         {view === "today" && (() => {
           const ti = (new Date().getDay() + 6) % 7;
-          const v = cur.days[ti]; const d = cur.sched[ti] || {}; const lift = liftDays.includes(ti);
+          const v = cur.days[ti]; const d = cur.sched[ti] || {}; const sickNow = sickSt?.phase === "sick"; const lift = !sickNow && liftDays.includes(ti);
           const long = ti === cur.longDay && v > 0 && !cur.events?.[ti], hard = ti === cur.qDay && v > 0 && !cur.events?.[ti], b2b = cur.sun > 0 && ti === (cur.longDay + 1) % 7 && v > 0 && !cur.events?.[ti];
           const raceDay = todayStr === p.raceDate;
           const ev = !raceDay ? cur.events?.[ti] || null : null; // an event from the coach plan replaces the plan's day
@@ -1806,7 +1821,7 @@ export default function App() {
           else if (lift) primary = didStrength ? (typedStrength ? { label: t("Ret dagens styrke"), type: "Strength", edit: typedStrength.id } : { label: t("Tilføj et pas"), type: null }) : { label: t("Log styrke"), type: "Strength" };
           else primary = moved || didOther.length ? runAction : { label: t("Log et pas"), type: null, quiet: true }; // a rest day does not shout for a session
           // What tomorrow holds, for the rest-day card: the next day in this week, or next week's Monday.
-          const tomorrow = (() => { const r2 = ti < 6 ? cur : plan.rows.find((r) => r.key > cur.key) || null; const j = ti < 6 ? ti + 1 : 0; if (!r2) return null; const v2 = r2.days[j] || 0; const e2 = r2.events?.[j]; const l2 = liftDays.includes(j);
+          const tomorrow = sickNow ? null : (() => { const r2 = ti < 6 ? cur : plan.rows.find((r) => r.key > cur.key) || null; const j = ti < 6 ? ti + 1 : 0; if (!r2) return null; const v2 = r2.days[j] || 0; const e2 = r2.events?.[j]; const l2 = liftDays.includes(j);
             if (e2) return `★ ${e2.name}`; if (r2.isRace && j === r2.longDay) return t("Løbsdag"); if (v2 > 0) return `${j === r2.longDay ? t("Lang tur") : j === r2.qDay ? t("Hård session") : t("Rolig tur")} ${v2} km${l2 ? ` + ${liftName(j)}` : ""}`; if (l2) { const s2 = sessionFor(j); return s2 ? `${s2.name}${s2.focus ? ` · ${s2.focus}` : ""}` : liftName(j); } return t("Hvile"); })();
           const pct = mode === "strength" ? Math.min(100, Math.round((liftsDone / Math.max(1, liftDays.length)) * 100)) : Math.min(100, Math.round(((curLog.km || 0) / Math.max(1, cur.km)) * 100));
           const dateStr = new Date().toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
@@ -1884,7 +1899,8 @@ export default function App() {
                 {b2b && <div className="today-sub">{t("Back-to-back på trætte ben. Puls under {hr}. {carbs} g kulhydrat/t.", { hr: hrCap, carbs })}</div>}
                 {!v && !raceDay && !ev && lift && session && <><div className="today-sub">{session.minutes ? t("Ca. {min} min{rest}. ", { min: session.minutes, rest: session.rest ? t(", pause {rest}", { rest: session.rest }) : "" }) : ""}</div><StrengthSession session={session} rest={session.rest} compact {...liftProps} />{strengthPlan.daily.length > 0 && <div className="today-ankle">{t("Ankel:")} {strengthPlan.daily.join(" · ")}</div>}</>}
                 {!v && !raceDay && !ev && lift && !session && <div className="today-sub">{strengthPlan.note || t("Styrkedag. Kort og tungt, ingen løb.")}</div>}
-                {!v && !lift && !raceDay && !ev && <div className="today-sub">{t("Hviledag. Sov, spis, gå en tur.")}</div>}
+                {!v && !lift && !raceDay && !ev && !sickNow && <div className="today-sub">{t("Hviledag. Sov, spis, gå en tur.")}</div>}
+                {sickNow && <div className="today-sub sick-note"><b>{t("Syg, dag {n}", { n: sickSt.day })}</b> · {t("Kun ondt i halsen eller snot og ingen feber: en rolig gåtur er fint. Feber, ømme muskler, hoste eller tryk i brystet: hvil helt. Varer det over en uge, så tal med din læge.")}</div>}
                 {!v && !lift && !raceDay && !ev && tomorrow && <div className="today-sub muted">{t("I morgen: {what}", { what: tomorrow })}</div>}
                 {adjRow && !showOriginal && adjRow.adjusted.original[ti] !== v && <div className="today-sub" style={{ color: "var(--amber)" }}>{adjRow.adjusted.label}. {t("Original:")} {adjRow.adjusted.original[ti] || t("hvile")}{adjRow.adjusted.original[ti] ? " km" : ""}.</div>}
                 {v > 0 && p.injury === "injured" && cur.phase === "Genopbygning" && <div className="today-sub" style={{ color: "var(--amber)" }}>{t("Skadesfase: {quality}. Stop ved smerte, der ændrer skridtet.", { quality: sessionName(cur.quality) })}</div>}
@@ -1909,6 +1925,9 @@ export default function App() {
                   </div>); })()}
                 <button className={`btn big ${primary.quiet ? "ghost" : ""}`} type="button" onClick={() => openDay(cur.key, ti, primary.type, primary.edit)}>{primary.label}</button>
                 {secondary && <button className="btn ghost" type="button" style={{ marginTop: 8 }} onClick={() => openDay(cur.key, ti, secondary.type, secondary.edit)}>{secondary.label}</button>}
+                {sickNow ? <div className="sick-actions"><button className="btn" type="button" onClick={endSick}>{t("Jeg er rask igen")}</button><button className="linkbtn" type="button" onClick={clearSick}>{t("Fortryd")}</button></div>
+                  : sickSt?.phase === "return" ? <div className="sick-actions"><button className="linkbtn" type="button" onClick={clearSick}>{t("Afslut den rolige start")}</button></div>
+                  : !raceDay && !ev && <div className="sick-actions"><button className="linkbtn" type="button" onClick={startSick}>{t("Syg? Sæt planen på pause")}</button></div>}
                 {dayEdit?.key === cur.key && dayEdit.i === ti && renderDayForm(v)}
               </section>
               {shareMsg && <div className="advice">{shareMsg}</div>}

@@ -900,3 +900,8 @@ h1.today-date { font-family: inherit; font-size: 14px; font-weight: 600; text-tr
 /* km-effort beside a week's km */
 .panel-num .eff { display: block; text-align: right; font-size: 12px; font-weight: 400; color: var(--muted); }
 td .eff { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* Syg: the pause and the way back */
+.sick-actions { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 10px; flex-wrap: wrap; }
+.sick-actions .linkbtn { color: var(--muted); font-size: 14px; min-height: 44px; }
+.today-sub.sick-note b { color: var(--amber); }
