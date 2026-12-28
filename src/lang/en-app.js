@@ -783,4 +783,13 @@ export default {
   "Hent slettede ture igen": "Fetch deleted sessions again",
   "ACWR pr. uge, grønt bånd 0,8–1,3": "ACWR per week, green band 0.8–1.3",
   "løbet km": "km run",
+  "Syg siden {date}": "Ill since {date}",
+  "Tilbage efter sygdom: dag {d} af {n}": "Back after illness: day {d} of {n}",
+  "Syg: planen holder pause. Løb først igen, når du har været feberfri i et døgn.": "Ill: the plan is paused. Run again only once you have been free of fever for a day.",
+  "Tilbage efter sygdom: kun roligt i {n} dage, ingen hårde pas eller back-to-back. De tabte km hentes ikke ind.": "Back after illness: easy only for {n} days, no hard sessions or back-to-back. The lost km are not made up.",
+  "Syg, dag {n}": "Ill, day {n}",
+  "Kun ondt i halsen eller snot og ingen feber: en rolig gåtur er fint. Feber, ømme muskler, hoste eller tryk i brystet: hvil helt. Varer det over en uge, så tal med din læge.": "Only a sore throat or a runny nose and no fever: an easy walk is fine. Fever, aching muscles, a cough or a tight chest: rest completely. If it lasts more than a week, see your doctor.",
+  "Jeg er rask igen": "I'm well again",
+  "Afslut den rolige start": "End the easy start",
+  "Syg? Sæt planen på pause": "Ill? Pause the plan",
 };

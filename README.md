@@ -44,6 +44,14 @@ Uden et løb er der ingen nedtælling, Løbsdag eller prognose. Løbedage kan s�
 (Hammer Trail) tilbydes kun den profil, der allerede bruger den; andre kan importere deres egen træners plan under
 Mere → Trænerplan. Trænerplanen ignorerer træningsformen: den beholder sine dage, km og pas.
 
+## Syg
+
+På I dag kan du trykke "Syg? Sæt planen på pause". Så hviler planen fra i dag, og kortet siger, hvad du må: kun ondt i
+halsen eller snot og ingen feber giver en rolig gåtur; feber, ømme muskler, hoste eller tryk i brystet betyder hvile.
+Når du trykker "Jeg er rask igen", kommer du tilbage over lige så mange dage, som du var syg (3–14): først halv
+mængde, så tre fjerdedele, ingen hårde pas, ingen back-to-back og den lange tur højst det halve. De tabte km hentes ikke
+ind. Planens egne tal ændres ikke ("Vis original"), og AI-træneren får besked.
+
 ## Hurtig og offline
 
 - Browseren henter kun de dele af Supabase, appen bruger (login og databasen): den første download er ca. 100 KB
