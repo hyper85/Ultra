@@ -57,6 +57,8 @@ const LOG_FIELD = { km: "Løbet km", rpe: "RPE", hr: "Hvilepuls", wt: "Vægt", s
 const QUICK_RPE = [[2, "Let"], [4, "Rolig"], [6, "Jævn"], [8, "Hård"], [10, "Max"]];
 const fmt = (d) => d.toLocaleDateString(locale(), { day: "numeric", month: "short" });
 // "12.–18. okt." when the week sits in one month, else "28. sep.–4. okt."
+// ACWR and other two-decimal ratios in the reader's language: 1,68 in Danish, 1.68 in English (toFixed always gave a dot).
+export const dec2 = (v) => Number(v).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtRange = (a, b) => (a.getMonth() === b.getMonth() ? `${a.toLocaleDateString(locale(), { day: "numeric" })}–${fmt(b)}` : `${fmt(a)}–${fmt(b)}`);
 const isoWeek = (d) => {
   const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -1272,7 +1274,7 @@ export default function App() {
     if (rest > 0 && ld != null) { const add = Math.min(rest, curBase.days[ld] - days[ld]); days[ld] += add; rest -= add; }
     if (rest < 0) { const big = [...easy].sort((a, b) => days[b] - days[a])[0] ?? ld; if (big != null) days[big] = Math.max(0, days[big] + rest); } // rounding went over: back to the cap
     const km = days.reduce((x, y) => x + y, 0);
-    const reason = hrHigh ? t("hvilepuls {hr}", { hr: hrNow }) : curA != null && curA > 1.5 ? t("ACWR {v} denne uge", { v: curA.toFixed(2) }) : lastA != null && lastA > 1.5 ? `ACWR ${lastA.toFixed(2)}` : t("{km} km mod {plan} planlagt", { km: lastLog.km, plan: lastRow.km });
+    const reason = hrHigh ? t("hvilepuls {hr}", { hr: hrNow }) : curA != null && curA > 1.5 ? t("ACWR {v} denne uge", { v: dec2(curA) }) : lastA != null && lastA > 1.5 ? `ACWR ${dec2(lastA)}` : t("{km} km mod {plan} planlagt", { km: lastLog.km, plan: lastRow.km });
     return { ...curBase, days, km, target: curBase.km, lng: ev[curBase.longDay] ? 0 : days[curBase.longDay ?? 5] || 0, sun: 0, quality: "Rolig – ingen hård session", qDay: null,
       adjusted: { kind: "acwr", label: t("Justeret af trænerråd ({reason})", { reason }), cap: cap ?? km, reason, acwr: curA != null && curA > 1.5 ? curA : lastA, original: curBase.days, originalKm: curBase.km, originalQuality: curBase.quality, from } };
   }, [trigger, recWeek, lastRow?.km, hrHigh, hrNow, lastA, curA, curBase, todayIdx, dayKm.join(","), lastLog?.km]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1457,11 +1459,11 @@ export default function App() {
   let warn = false;
   if (adjRow && adjRow.adjusted.kind === "progression") advice = adjRow.adjusted.basis === "avg3" ? t("Ugen er sat til {km} km: højst 25 % over snittet af dine sidste 3 uger ({amount}). Den hårde session står som planlagt.", { km: adjRow.km, amount: adjRow.adjusted.amount }) : t("Ugen er sat til {km} km: højst 25 % over sidste uges {amount}. Den hårde session står som planlagt.", { km: adjRow.km, amount: adjRow.adjusted.amount });
   else if (adjRow) { advice = t("Trænerråd ({reason}): ugen er skåret ned til {km} km. Kun roligt, puls under {hr}.", { reason: adjRow.adjusted.reason, km: adjRow.km, hr: hrCap70 }); warn = true; }
-  else if (cur.recovery) advice = t("Restitution efter {name}: {km} km, kun roligt. {acwr}", { name: cur.recovery.after, km: cur.km, hr: hrCap70, acwr: loadHigh ? t("Høj ACWR ({v}) er ventet efter eventet.", { v: Math.max(lastA || 0, curA || 0).toFixed(2) }) : "" });
+  else if (cur.recovery) advice = t("Restitution efter {name}: {km} km, kun roligt. {acwr}", { name: cur.recovery.after, km: cur.km, hr: hrCap70, acwr: loadHigh ? t("Høj ACWR ({v}) er ventet efter eventet.", { v: dec2(Math.max(lastA || 0, curA || 0)) }) : "" });
   else if (cur.unplaced >= 3) { advice = t('Din hverdag giver plads til {km} af de {target} km, planen gerne vil have i denne uge. Enten åbner du en dag mere under "Din hverdag", eller også accepterer du de {km} km – det er ikke en fejl at leve et normalt liv.', { km: cur.km, target: cur.target }); warn = true; }
   if (lastIdx != null && plan.rows[lastIdx].key === lastKey && !adjRow && !cur.recovery) { // only last week, not one further back
     const a = acwr[lastIdx]?.v; const l = log[plan.rows[lastIdx].key];
-    if (a > 1.5) { advice = t("ACWR sidste uge var {acwr} – rødt. Hold denne uge på max {km} km, ingen hårde pas, og lad belastningen falde. Det er ikke at give op; det er at lade betonen hærde.", { acwr: a.toFixed(2), km: Math.round(plan.rows[lastIdx].km * 0.75) }); warn = true; }
+    if (a > 1.5) { advice = t("ACWR sidste uge var {acwr} – rødt. Hold denne uge på max {km} km, ingen hårde pas, og lad belastningen falde. Det er ikke at give op; det er at lade betonen hærde.", { acwr: dec2(a), km: Math.round(plan.rows[lastIdx].km * 0.75) }); warn = true; }
     else if (l?.km && l.km > plan.rows[lastIdx].km * 1.4) { advice = t("Du løb {km} km mod {plan} planlagt. Planens tal er et loft. Ram ugens {week} km – og ikke mere.", { km: l.km, plan: plan.rows[lastIdx].km, week: cur.km }); warn = true; }
     else if (l?.hr && (restingBaseline({ wellness: p.wellness, log, profileRest: p.restHR, beforeKey: plan.rows[lastIdx].key })?.normal ?? Infinity) + 7 <= l.hr) { advice = t("Hvilepuls {hr} er 7+ over din normal. Skær 30–50 % af ugens km, sov mere, spis mere.", { hr: l.hr }); warn = true; }
   }
@@ -1594,7 +1596,7 @@ export default function App() {
               <td className="num">{r.pre ? (ld == null && baseline ? <span className="muted" title={t("Antaget: km/uge nu × RPE 5")}>~{p.currentKm}</span> : "") : r.km}</td>
               <td>{logCell(r.key, "km")}{effTag(l)}</td><td className="hide-phone">{logCell(r.key, "rpe", r.key === cur.key)}</td><td className="hide-phone">{logCell(r.key, "hr", r.key === cur.key)}</td><td className="hide-phone">{logCell(r.key, "wt", r.key === cur.key)}</td><td className="hide-phone">{logCell(r.key, "sleep", r.key === cur.key)}</td>
               <td className="num hide-phone">{ld ?? (r.pre && baseline ? <span className="muted" title={t("Antaget belastning")}>~{baseline}</span> : "")}</td>
-              <td className="num">{rpeOff(r.key) && r.key !== todayKey && <button type="button" className="rpe-flag" onClick={() => setOpenWeek(r.key)} title={t("Ugens RPE ser forkert ud – åbn ugen")} aria-label={t("Ugens RPE ser forkert ud – åbn ugen")}>!</button>}{r.key === todayKey ? <span className="pill l" title={t("Ugen er ikke slut – tallene er foreløbige")}>–</span> : <span className={`pill ${cls(a?.v)}`} title={a?.est ? t("Bygger delvist på estimater (antaget baseline eller RPE fra puls)") : undefined}>{a ? (a.est ? "~" : "") + a.v.toFixed(2) : "–"}</span>}</td>
+              <td className="num">{rpeOff(r.key) && r.key !== todayKey && <button type="button" className="rpe-flag" onClick={() => setOpenWeek(r.key)} title={t("Ugens RPE ser forkert ud – åbn ugen")} aria-label={t("Ugens RPE ser forkert ud – åbn ugen")}>!</button>}{r.key === todayKey ? <span className="pill l" title={t("Ugen er ikke slut – tallene er foreløbige")}>–</span> : <span className={`pill ${cls(a?.v)}`} title={a?.est ? t("Bygger delvist på estimater (antaget baseline eller RPE fra puls)") : undefined}>{a ? (a.est ? "~" : "") + dec2(a.v) : "–"}</span>}</td>
             </tr>
             {open && (
               <tr className="dayrow"><td colSpan={9}>
@@ -1851,7 +1853,7 @@ export default function App() {
                 </details>); })()}
               {lastWeek && ti <= 2 && (
                 <div className="advice recap">
-                  <b>{t("Sidste uge:")}</b> {t("{km} af {plan} km", { km: lastWeek.km, plan: lastWeek.plan })}{lastWeek.pct != null && (lastWeek.pct < 85 || lastWeek.pct > 120) ? ` (${lastWeek.pct} %)` : ""}{lastWeek.xn ? ` · ${tn(lastWeek.xn, "1 andet pas", "{n} andre pas")} (${lastWeek.xmin} min)` : ""}{lastWeek.acwr != null ? ` · ACWR ${lastWeek.acwr.toFixed(2)}` : ""}{lastWeek.sleep ? ` · ${t("søvn {h} t", { h: lastWeek.sleep })}` : ""}. {lastWeek.verdict}
+                  <b>{t("Sidste uge:")}</b> {t("{km} af {plan} km", { km: lastWeek.km, plan: lastWeek.plan })}{lastWeek.pct != null && (lastWeek.pct < 85 || lastWeek.pct > 120) ? ` (${lastWeek.pct} %)` : ""}{lastWeek.xn ? ` · ${tn(lastWeek.xn, "1 andet pas", "{n} andre pas")} (${lastWeek.xmin} min)` : ""}{lastWeek.acwr != null ? ` · ACWR ${dec2(lastWeek.acwr)}` : ""}{lastWeek.sleep ? ` · ${t("søvn {h} t", { h: lastWeek.sleep })}` : ""}. {lastWeek.verdict}
                 </div>
               )}
               {nextEvent && nextEvent.days >= 1 && nextEvent.days <= 3 && (() => { const f = nextEvent.hours ? fuelling({ totalMin: nextEvent.hours * 60 }) : null; const when = parseLocal(nextEvent.date).toLocaleDateString(locale(), { weekday: "long" }); return (
