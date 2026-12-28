@@ -8,7 +8,9 @@ Bygget med Vite + React. PWA: kan lægges på hjemmeskærmen som app.
 ketsjer m.m.) eller laver din egen. Et pas har øvelser og sæt: kg og reps, runder med minutter og RPE, meter og tid, km og
 minutter eller et resultat. Appen husker sidste gang, tæller pausen ned, siger til ved rekord og holder passet på telefonen,
 til du gemmer, også uden net. Gem et pas i Mine pas, og tag det igen med ét tryk. Fremgang viser tid pr. uge fordelt på sport,
-udviklingen pr. øvelse og rekorder. Et hårdt pas i enhver sport tæller med i belastningen, som planen tager hensyn til.
+udviklingen pr. øvelse og rekorder. I sportsgrene med runder styrer
+rundetimeren passet: 10 sekunder til at gøre sig klar, klokke ved start og slut, tre slag 10 sekunder før, pause mellem
+runderne og flueben ved hver runde, der er klaret. Et hårdt pas i enhver sport tæller med i belastningen, som planen tager hensyn til.
 
 ## Sprog
 

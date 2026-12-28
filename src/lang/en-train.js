@@ -12,7 +12,7 @@ export default {
   "Sæt med kg og reps": "Sets with kg and reps", "Runder med minutter og RPE": "Rounds with minutes and RPE", "Km og minutter": "Km and minutes", "Meter og tid": "Metres and time", "Resultat, dig mod modstander": "Score, you against an opponent", "Kun tid": "Time only",
   // suggested exercises
   "Pull-ups": "Pull-ups", "Sæk": "Heavy bag", "Pads": "Pads", "Sparring": "Sparring", "Skyggeboksning": "Shadow boxing", "Teknik": "Technique", "Sjippetov": "Skipping rope", "Nedtagninger": "Takedowns", "Gulvkamp": "Groundwork",
-  "Intervaller": "Intervals", "Crawl": "Front crawl", "Brystsvømning": "Breaststroke", "Rygcrawl": "Backstroke", "Benspark": "Kick drills", "Hele turen": "Whole session", "Nedkøling": "Cool-down", "Kamp": "Match", "Træningskamp": "Practice match", "Runder": "Rounds",
+  "Intervaller": "Intervals", "Crawl": "Front crawl", "Brystsvømning": "Breaststroke", "Rygcrawl": "Backstroke", "Benspark": "Kick drills", "Hele turen": "Whole session", "Nedkøling": "Cool-down", "Kamp": "Match", "Træningskamp": "Practice match",
   // Træning, home
   "Indstillinger": "Settings", "Fremgang": "Progress", "Andet pas": "Other session", "Pas i gang": "Session in progress",
   "Søg i træning": "Search training", "Luk søgning": "Close search", "Sport, pas eller øvelse": "Sport, session or exercise",
@@ -35,6 +35,9 @@ export default {
   "Gem pas": "Save session", "Videre": "Next", "Afslut pas": "Finish session", "Gem rettelsen": "Save the correction", "Hvordan gik det?": "How did it go?", "{what} er ikke sat flueben ved og gemmes ikke.": "Not ticked and will not be saved: {what}.", "Sæt flueben ved alle": "Tick them all",
   "Hvor hårdt var det?": "How hard was it?", "Gem i Mine pas, så jeg kan tage det igen": "Save to My sessions so I can do it again", "Gem passet": "Save the session", "Tilbage til sættene": "Back to the sets",
   "Start passet": "Start the session", "Slet {name} fra Mine pas?": "Delete {name} from My sessions?", "Ret": "Edit", "Ingen sæt på dette pas.": "No sets on this session.", "Tag det igen": "Do it again",
+  // round timer
+  "Rundetimer": "Round timer", "Rundetid": "Round length", "Runder": "Rounds", "Start timeren": "Start the timer", "{time} pause": "{time} rest", "ingen pause": "no rest", "Alle runder er klaret": "All rounds are done", "{what}: mindre": "{what}: less", "{what}: mere": "{what}: more", "Timeren tager runderne fra øvelserne herunder i rækkefølge.": "The timer takes the rounds from the exercises below in order.",
+  "Luk rundetimeren": "Close the round timer", "Slå lyd til": "Turn sound on", "Slå lyd fra": "Turn sound off", "Runde {a} af {b}": "Round {a} of {b}", "Gør dig klar": "Get ready", "Sat på pause": "Paused", "Sæt på pause": "Pause", "Færdig": "Done", "{n} runder klaret": "{n} rounds done", "Så {time} pause": "Then {time} rest", "Så runde {n}": "Then round {n}", "Så runde {a} af {b}": "Then round {a} of {b}", "Sidste runde": "Last round", "Til passet": "To the session", "Afslut runden nu": "End the round now", "Start runden nu": "Start the round now",
   // Fremgang
   "{h} t": "{h} h", "Træningstid pr. uge": "Training time per week", "al sport": "all sports", "{n} pas siden {d}": "{n} sessions since {d}", "{kg} kg mere": "{kg} kg more", "{kg} kg mindre": "{kg} kg less", "samme vægt": "same weight",
   "{name}: fra {a} til {b} kg over {n} pas": "{name}: from {a} to {b} kg over {n} sessions", "Vælg øvelse": "Pick an exercise", "flest i ét pas": "most in one session", "bedste 100 m": "best 100 m", "længste": "longest", "længste pas": "longest session", "Rekorder i din sport": "Records in your sports",

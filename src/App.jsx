@@ -13,6 +13,7 @@ const loadTrain = () => import("./Train.jsx");
 const Train = lazy(loadTrain);
 import Icon from "./icons.jsx";
 import { cleanSession, weeklyMinutes } from "./workouts.js";
+import { cleanTimer } from "./roundtimer.js";
 import { GROUPS } from "./sports.js";
 import { BODY, GEAR, buildStrength, DAILY_ANKLE, gearLabel, pickLiftDays } from "./strength.js";
 import { bmrOf, dayTargets, dayTypeOf, mealIdeas } from "./nutrition.js";
@@ -349,7 +350,7 @@ export default function App() {
   const [view, setView] = useState(() => { try { return sessionStorage.getItem("ultraplan-view") || "today"; } catch { return "today"; } }); // kept per tab, so a language switch (which remounts the app) lands where you were
   useEffect(() => { try { sessionStorage.setItem("ultraplan-view", view); } catch { /* ignore */ } }, [view]);
   // The free session being logged (Træning): kept on the device, so it survives a reload, a phone lock and the gym's poor net.
-  const [ses, setSesRaw] = useState(() => { try { return cleanSession(JSON.parse(localStorage.getItem("ultraplan-session") || "null")); } catch { return null; } });
+  const [ses, setSesRaw] = useState(() => { try { const v = cleanSession(JSON.parse(localStorage.getItem("ultraplan-session") || "null")); if (!v?.timer) return v; const { timer, ...rest } = v; const ok = cleanTimer(timer, v, Date.now()); return ok ? { ...rest, timer: ok } : rest; } catch { return null; } });
   const setSes = (v) => { setSesRaw(v); try { if (v) localStorage.setItem("ultraplan-session", JSON.stringify(v)); else localStorage.removeItem("ultraplan-session"); } catch { /* private mode: only in memory */ } };
   useEffect(() => { const id = setTimeout(() => loadTrain().catch(() => {}), 3000); return () => clearTimeout(id); }, []); // so Træning opens without a connection
   const [openMore, setOpenMore] = useState(null); // which "Mere" section to open when arriving from another screen (strava | files | strength)

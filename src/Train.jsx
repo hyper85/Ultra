@@ -7,6 +7,8 @@ import { addLift, liftInfo } from "./lifts.js";
 import { COACH_DA } from "./coachplan.js";
 import Icon from "./icons.jsx";
 import SportIcon from "./sporticons.jsx";
+import RoundTimer, { openSound } from "./RoundTimer.jsx";
+import { makeTimer, openRounds, REST_MAX, ROUND_MAX, ROUND_MIN, setRounds, step } from "./roundtimer.js";
 
 /* Træning: free training in any sport. The home (sports, Mine pas, Seneste), one session with its sets (running, an old
    one being corrected, or a template being written), and one template. The numbers live in workouts.js. */
@@ -61,17 +63,45 @@ function AddExercise({ sp, known, onAdd, onClose }) {
   );
 }
 
+/* What the runner chose last: how long the rest is, and whether the timer sounds. Per device. */
+const tPrefs = () => { try { const v = JSON.parse(localStorage.getItem("ultraplan-timer") || "{}"); return { rest: v.rest >= 0 && v.rest <= REST_MAX ? v.rest : null, sound: v.sound !== false }; } catch { return { rest: null, sound: true }; } };
+const keepPrefs = (v) => { try { localStorage.setItem("ultraplan-timer", JSON.stringify({ ...tPrefs(), ...v })); } catch { /* only for now */ } };
+function Stepper({ label, value, onLess, onMore, less, more }) {
+  return <div className="stepper" role="group" aria-label={label}><span>{label}</span><div><button type="button" onClick={onLess} disabled={!less} aria-label={t("{what}: mindre", { what: label })}><SportIcon sport="minus" size={22} /></button><b aria-live="polite">{value}</b><button type="button" onClick={onMore} disabled={!more} aria-label={t("{what}: mere", { what: label })}><Icon name="add" size={22} /></button></div></div>;
+}
+/* The way into the round timer. One exercise: rounds, length and rest are set here. Several: the timer takes the rounds
+   as they stand under each exercise, and only the rest is set here. */
+function TimerCard({ ses, setSes, rest, onStart }) {
+  const rounds = openRounds(ses); const [open, setOpen] = useState(rounds.length === 1); /* a first session has one round: show where more are added */ const n = rounds.length; const one = ses.ex.length === 1; const doneN = ses.ex[0].sets.filter((s) => s.done).length;
+  const len = rounds[0]?.secs || 180; const same = rounds.every((r) => r.secs === len);
+  const setRest = (v) => { keepPrefs({ rest: v }); setSes({ ...ses, rest: v }); };
+  return (
+    <section className="panel timer-card">
+      <button type="button" className="tpl-row" aria-expanded={open} onClick={() => setOpen(!open)}><span className="sport-box"><SportIcon sport="timer" /></span><span className="tpl-text"><b>{t("Rundetimer")}</b><small>{n ? `${same ? `${n} × ${mmss(len)}` : tn(n, "1 runde", "{n} runder")} · ${rest ? t("{time} pause", { time: mmss(rest) }) : t("ingen pause")}` : t("Alle runder er klaret")}</small></span><Icon name={open ? "close" : "tune"} size={22} /></button>
+      {open && <div className="steppers">
+        {one && <><Stepper label={t("Runder")} value={n + doneN} less={n > 1} more={n + doneN < 40} onLess={() => setSes(setRounds(ses, n + doneN - 1, len))} onMore={() => setSes(setRounds(ses, n + doneN + 1, len))} />
+          <Stepper label={t("Rundetid")} value={mmss(len)} less={n > 0 && len > ROUND_MIN} more={n > 0 && len < ROUND_MAX} onLess={() => setSes(setRounds(ses, n + doneN, step(len, -1, ROUND_MIN, ROUND_MAX)))} onMore={() => setSes(setRounds(ses, n + doneN, step(len, 1, ROUND_MIN, ROUND_MAX)))} /></>}
+        <Stepper label={t("Pause")} value={mmss(rest)} less={rest > 0} more={rest < REST_MAX} onLess={() => setRest(rest <= 10 ? 0 : step(rest, -1, 0, REST_MAX))} onMore={() => setRest(step(rest, 1, 0, REST_MAX))} />
+        {!one && <p className="muted">{t("Timeren tager runderne fra øvelserne herunder i rækkefølge.")}</p>}
+      </div>}
+      <button type="button" className="btn big" disabled={!n} onClick={onStart}><SportIcon sport="play" size={24} />{t("Start timeren")}</button>
+    </section>
+  );
+}
+
 /* ---- one session: running, an old one being corrected (ses.of), or a template being written (ses.edit) ---- */
 function Session({ ses, setSes, acts, lifts, custom, today, onSave, onTemplate, onDrop, onBack }) {
   const sp = findSport(ses.sport, custom) || findSport("strength"); const sc = SCHEMAS[sp.s];
   const tplMode = !!ses.edit, old = !!ses.of;
   const [adding, setAdding] = useState(ses.ex.length === 0); const [ending, setEnding] = useState(false); const [rest, setRest] = useState(null);
-  const [dropAsk, setDropAsk] = useState(false);
+  const [dropAsk, setDropAsk] = useState(false); const [sound, setSoundRaw] = useState(() => tPrefs().sound);
+  const breakS = ses.rest ?? (sp.s === "rounds" ? tPrefs().rest : null) ?? sc.pause; // the rest between rounds or sets
+  const timed = sp.s === "rounds" && !tplMode && !old && ses.ex.length > 0; const tm = ses.timer;
   const { done, total } = progressOf(ses);
   // Exercises of this sport used before, newest first, so a name is typed once.
   const known = useMemo(() => { const seen = new Map(); for (const a of Object.values(acts).filter((x) => x.sport === ses.sport && x.sets).sort((x, y) => (x.date < y.date ? 1 : -1))) for (const e of a.sets) { const k = e.id || e.n; if (!seen.has(k)) seen.set(k, { n: e.n, ...(e.id ? { id: e.id } : {}) }); } return [...seen.values()]; }, [acts, ses.sport]);
   const free = known.filter((k) => !ses.ex.some((e) => (e.id || e.n) === (k.id || k.n)));
-  const tick = (i, j, s) => { const on = !s.done; setSes(setSet(ses, i, j, { done: on })); if (on && sc.pause && !old) setRest({ until: Date.now() + sc.pause * 1000 }); };
+  const tick = (i, j, s) => { const on = !s.done; setSes(setSet(ses, i, j, { done: on })); if (on && breakS && !old) setRest({ until: Date.now() + breakS * 1000 }); };
   const field = (i, j, k, s, name) => (
     <input type="text" inputMode={sp.s === "swim" && k === "b" ? "text" : "decimal"} value={s[k]} maxLength={8} placeholder={sp.s === "swim" && k === "b" ? "2:05" : "–"} aria-label={`${name}, ${t(sc.unit).toLowerCase()} ${j + 1}, ${t(k === "a" ? sc.a : sc.b)}`} onChange={(e) => setSes(setSet(ses, i, j, { [k]: e.target.value }))} />);
   return (
@@ -84,6 +114,9 @@ function Session({ ses, setSes, acts, lifts, custom, today, onSave, onTemplate, 
         </div>
         {!tplMode && !old && <Clock start={ses.start} />}
       </header>
+
+      {timed && !ending && <TimerCard ses={ses} setSes={setSes} rest={breakS} onStart={() => { openSound(); setRest(null); const timer = makeTimer(ses, breakS, Date.now()); if (timer) setSes({ ...ses, timer }); }} />}
+      {timed && tm && <RoundTimer ses={ses} setSes={setSes} sound={sound} setSound={(v) => { setSoundRaw(v); keepPrefs({ sound: v }); }} names={(i) => (ses.ex.length > 1 && ses.ex[i] ? exName(ses.ex[i]) : "")} onClose={() => { const { timer: _t, ...rest0 } = ses; setSes(rest0); }} />}
 
       {ses.ex.map((e, i) => {
         const key = e.id || e.n, name = exName(e); const last = lastTime(acts, ses.sport, e, ses.start); const li = sp.s === "kg" ? liftInfo(lifts, key, today) : null;
@@ -121,7 +154,7 @@ function Session({ ses, setSes, acts, lifts, custom, today, onSave, onTemplate, 
       {ending && <Finish ses={ses} setSes={setSes} sp={sp} custom={custom} today={today} old={old} open={total - done} onClose={() => setEnding(false)} onSave={onSave} />}
 
       {!ending && <footer className="ses-foot">
-        {tplMode || old ? <span className="muted ses-foot-note">{tplMode ? exCount(ses.ex.length) : t("{a} af {b} klaret", { a: done, b: count(sp, total) })}</span> : <Rest rest={rest} secs={sc.pause} setRest={setRest} />}
+        {tplMode || old ? <span className="muted ses-foot-note">{tplMode ? exCount(ses.ex.length) : t("{a} af {b} klaret", { a: done, b: count(sp, total) })}</span> : <Rest rest={rest} secs={breakS} setRest={setRest} />}
         <button type="button" className="btn" disabled={tplMode && (!ses.name.trim() || !ses.ex.length)} onClick={() => { if (tplMode) onTemplate(templateFrom(ses, ses.name, ses.edit)); else { setEnding(true); setTimeout(() => document.getElementById("finish")?.scrollIntoView({ block: "start", behavior: "smooth" }), 50); } }}>{tplMode ? t("Gem pas") : old ? t("Videre") : t("Afslut pas")}</button>
       </footer>}
     </section>
@@ -209,10 +242,10 @@ export default function Train({ acts, p, today, ses, setSes, planned, onSaveAct,
   if (screen === "tpl" && open) { const w = open; const sp = findSport(w.sport, custom) || SPORTS[1]; return (
     <section className="pick">
       <header className="ses-head"><button type="button" className="icon-btn" onClick={() => go("home")} aria-label={t("Tilbage til Træning")}><Icon name="back" size={22} /></button><div className="ses-title"><h1 className="screen-title">{w.name}</h1><span className="muted">{sportName(sp)}{lastOf(w) ? ` · ${t("sidst {d}", { d: dayWord(lastOf(w).day, today).toLowerCase() })}` : ""}</span></div></header>
-      <button type="button" className="btn big" onClick={guard(() => start({ sport: w.sport, name: w.name, ex: w.ex, tpl: w.id }))}>{t("Start passet")}</button>
+      <button type="button" className="btn big" onClick={guard(() => start({ sport: w.sport, name: w.name, ex: w.ex, tpl: w.id, rest: w.rest }))}>{t("Start passet")}</button>
       <SetList ex={w.ex} schema={sp.s} />
       {!w.plan && (ask === "tpl" ? <div className="ses-drop"><span>{t("Slet {name} fra Mine pas?", { name: w.name })}</span><button type="button" className="btn ghost danger" onClick={() => { setProfile((prev) => ({ ...prev, workouts: (prev.workouts || []).filter((x) => x.id !== w.id) })); go("home"); }}>{t("Ja")}</button><button type="button" className="btn ghost" onClick={() => setAsk(null)}>{t("Nej")}</button></div>
-        : <div className="panel-foot"><button type="button" className="btn ghost" onClick={guard(() => { setSes({ ...newSession({ sport: w.sport, name: w.name, ex: w.ex, custom }), edit: w.id }); go("session"); })}>{t("Ret")}</button><button type="button" className="btn ghost" onClick={() => setAsk("tpl")}>{t("Slet")}</button></div>)}
+        : <div className="panel-foot"><button type="button" className="btn ghost" onClick={guard(() => { setSes({ ...newSession({ sport: w.sport, name: w.name, ex: w.ex, custom, rest: w.rest }), edit: w.id }); go("session"); })}>{t("Ret")}</button><button type="button" className="btn ghost" onClick={() => setAsk("tpl")}>{t("Slet")}</button></div>)}
     </section>); }
   if (screen === "act" && open && acts[open.id]) { const a = acts[open.id]; const sp = findSport(a.sport, custom) || { ...SPORTS[1], s: "time", n: actLabel(a) }; const mine = String(a.id).startsWith("w-"); return (
     <section className="pick">
