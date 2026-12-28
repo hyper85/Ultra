@@ -19,9 +19,9 @@ const rid = (now) => `${now.toString(36)}${Math.floor(Math.random() * 1296).toSt
 const cut = (s, n) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 
 /* newSession({ sport, name, ex, custom }, now) → a session with every set open. An exercise without sets gets one. */
-export function newSession({ sport, name = "", ex = [], custom = [], tpl = null }, now = Date.now()) {
+export function newSession({ sport, name = "", ex = [], custom = [], tpl = null, rest = null }, now = Date.now()) {
   const sp = findSport(sport, custom) || findSport("strength"); const blank = SCHEMAS[sp.s].start;
-  return { id: rid(now), sport: sp.k, name: cut(name, 60), start: now, tpl, ex: ex.map((e) => ({ n: cut(e.n, 60), ...(e.id ? { id: e.id } : {}), sets: (e.s?.length ? e.s : [blank]).map(([a, b]) => ({ a: String(a ?? ""), b: String(b ?? ""), done: false })) })) };
+  return { id: rid(now), sport: sp.k, name: cut(name, 60), start: now, tpl, ...(rest > 0 ? { rest } : {}), ex: ex.map((e) => ({ n: cut(e.n, 60), ...(e.id ? { id: e.id } : {}), sets: (e.s?.length ? e.s : [blank]).map(([a, b]) => ({ a: String(a ?? ""), b: String(b ?? ""), done: false })) })) };
 }
 export const addExercise = (ses, n, custom = [], id) => ({ ...ses, ex: [...ses.ex, { n: cut(n, 60), ...(id ? { id } : {}), sets: [{ a: SCHEMAS[(findSport(ses.sport, custom) || SPORTS[1]).s].start[0], b: SCHEMAS[(findSport(ses.sport, custom) || SPORTS[1]).s].start[1], done: false }] }].slice(0, EX_MAX) });
 export const setSet = (ses, i, j, patch) => ({ ...ses, ex: ses.ex.map((e, x) => (x !== i ? e : { ...e, sets: e.sets.map((s, y) => (y !== j ? s : { ...s, ...patch })) })) });
@@ -42,7 +42,7 @@ export function sessionKm(sets, schema) {
 export function suggestMin(ses, custom = [], now = Date.now()) {
   if (ses.min) return ses.min;
   const s = findSport(ses.sport, custom)?.s; const all = doneSets(ses).flatMap((e) => e.s);
-  const typed = Math.round(s === "rounds" || s === "time" ? all.reduce((x, [a]) => x + (num(a) || 0), 0) : s === "dist" ? all.reduce((x, [, b]) => x + (num(b) || 0), 0) : 0);
+  const typed = Math.round(s === "rounds" || s === "time" ? all.reduce((x, [a]) => x + (String(a).includes(":") ? (secs(a) || 0) / 60 : num(a) || 0), 0) : s === "dist" ? all.reduce((x, [, b]) => x + (num(b) || 0), 0) : 0);
   const clock = Math.round((now - ses.start) / 60000);
   if (clock > 240) return typed || null;
   return Math.max(1, clock, typed);
@@ -69,7 +69,7 @@ export function liftsAfter(lifts, act, custom = []) {
     return top > now ? addLift(l, k, act.day, top) : l;
   }, lifts || {});
 }
-export const templateFrom = (ses, name, id) => ({ id: id || ses.id, name: cut(name || ses.name, 60), sport: ses.sport, ex: ses.ex.map((e) => ({ n: e.n, ...(e.id ? { id: e.id } : {}), s: e.sets.map((s) => [s.a, s.b]) })) });
+export const templateFrom = (ses, name, id) => ({ id: id || ses.id, name: cut(name || ses.name, 60), sport: ses.sport, ...(ses.rest > 0 ? { rest: ses.rest } : {}), ex: ses.ex.map((e) => ({ n: e.n, ...(e.id ? { id: e.id } : {}), s: e.sets.map((s) => [s.a, s.b]) })) });
 
 // Kilos, metres and kilometres with the reader's decimal mark come from the screen; the summary of one exercise's sets.
 export const setText = ([a, b], s) => s === "kg" ? `${a || "–"} kg${b ? ` × ${b}` : ""}` : s === "rounds" || s === "time" ? `${a || "–"} min${b ? ` · RPE ${b}` : ""}` : s === "swim" ? `${a || "–"} m${b ? ` · ${b}` : ""}` : s === "dist" ? `${a || "–"} km${b ? ` · ${b} min` : ""}` : `${a || "–"}–${b || "–"}`;
@@ -132,7 +132,7 @@ export function sportRecords(acts, custom = []) {
 // Stored data that is not a set list, a template or a sport is dropped entry by entry (sanitize.js).
 const cleanEx = (v) => (Array.isArray(v) ? v : []).filter((e) => e && typeof e.n === "string" && Array.isArray(e.s)).slice(0, EX_MAX).map((e) => ({ n: cut(e.n, 60), ...(typeof e.id === "string" ? { id: cut(e.id, 80) } : {}), s: e.s.filter((x) => Array.isArray(x)).slice(0, SET_MAX).map(([a, b]) => [cut(a, 10), cut(b, 10)]) }));
 export const cleanSets = (v) => cleanEx(v).filter((e) => e.s.length);
-export const cleanWorkouts = (v) => (Array.isArray(v) ? v : []).filter((w) => w && typeof w.id === "string" && typeof w.name === "string" && typeof w.sport === "string").slice(0, WORKOUT_KEEP).map((w) => ({ id: cut(w.id, 40), name: cut(w.name, 60), sport: cut(w.sport, 40), ex: cleanEx(w.ex) }));
+export const cleanWorkouts = (v) => (Array.isArray(v) ? v : []).filter((w) => w && typeof w.id === "string" && typeof w.name === "string" && typeof w.sport === "string").slice(0, WORKOUT_KEEP).map((w) => ({ id: cut(w.id, 40), name: cut(w.name, 60), sport: cut(w.sport, 40), ...(w.rest > 0 && w.rest <= 600 ? { rest: Math.round(w.rest) } : {}), ex: cleanEx(w.ex) }));
 export const cleanSports = (v) => (Array.isArray(v) ? v : []).filter((x) => x && /^x-[a-z0-9-]{1,40}$/.test(x.k || "") && typeof x.n === "string" && x.n.trim() && SCHEMAS[x.s]).slice(0, 40).map((x) => ({ k: x.k, n: cut(x.n, 40), s: x.s }));
 export const cleanSession = (v) => (v && typeof v.id === "string" && typeof v.sport === "string" && Number.isFinite(v.start) && Array.isArray(v.ex) && v.ex.every((e) => e && typeof e.n === "string" && Array.isArray(e.sets) && e.sets.every((s) => s && typeof s.a === "string" && typeof s.b === "string")) ? v : null);
 export const newSport = (n, s, now = Date.now()) => ({ k: `x-${rid(now)}`, n: cut(n, 40), s: SCHEMAS[s] ? s : "time" });

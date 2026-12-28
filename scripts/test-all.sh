@@ -19,13 +19,13 @@ ensure_servers() {
 }
 ensure_servers || exit 1
 fail=0; summary=""
-# Three suites at a time (JOBS=1 runs them one by one): each has its own browser and data, so they do not see each other.
+# Five suites at a time (JOBS=1 runs them one by one): each has its own browser and data, so they do not see each other.
 # morning-brief starts a server of its own and builds the app, so it runs alone at the end.
 export OUT
 run_suite() { timeout 600 node "tests/$1.mjs" > "$OUT/$1.log" 2>&1; }
 export -f run_suite
 names=$(for f in tests/*.mjs; do n=$(basename "$f" .mjs); case "$n" in seed|shots|shots-*|morning-brief) ;; *) echo "$n";; esac; done)
-echo "$names" | xargs -P "${JOBS:-3}" -I{} bash -c 'run_suite {}'
+echo "$names" | xargs -P "${JOBS:-5}" -I{} bash -c 'run_suite {}'
 # A preview server the environment stopped fails suites that are fine: start it again and run those once more, alone.
 for name in $names morning-brief; do
   grep -q "ALL PASS" "$OUT/$name.log" 2>/dev/null || { if [ "$name" = morning-brief ] || grep -q "ERR_CONNECTION\|ECONNREFUSED" "$OUT/$name.log"; then ensure_servers > /dev/null; run_suite "$name"; fi; }
