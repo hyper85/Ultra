@@ -4,7 +4,7 @@
 import { t, tn } from "./i18n.js";
 
 const DAYS = ["Man", "Tir", "Ons", "Tor", "Fre", "Lør", "Søn"];
-const C = { bg: "#0b0b0b", panel: "#161616", panel2: "#1f1f1f", line: "#2a2a2a", text: "#f2f2f2", muted: "#9a9a9a", orange: "#fc4c02", volt: "#d8ff3a", green: "#38b060", amber: "#e0a800", red: "#e5484d" };
+const C = { bg: "#0c0d0b", panel: "#17181a", panel2: "#22231f", line: "#2a2b27", text: "#f2f1ec", muted: "#a8a69e", orange: "#ff6b2c", volt: "#d7ff3a", green: "#3ddc84", amber: "#ffb020", red: "#e5484d" };
 
 const roundRect = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 const wrap = (g, text, x, y, maxW, lh) => { const words = String(text).split(" "); let line = ""; for (const w of words) { const cand = line ? `${line} ${w}` : w; if (g.measureText(cand).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = cand; } if (line) g.fillText(line, x, y); return y + lh; };
@@ -54,7 +54,7 @@ export async function weekImage(d) {
   g.fillStyle = C.text; g.font = disp(700, 56); g.fillText(d.race || t("løbet"), 104, 934);
   if (d.raceMeta) { g.fillStyle = C.muted; g.font = body(500, 28); g.fillText(d.raceMeta, 104, 1010); }
   g.fillStyle = C.muted; g.font = `italic ${body(500, 30)}`; wrap(g, `“${d.quote}”`, 72, 1120, W - 144, 42);
-  g.fillStyle = C.orange; g.font = body(600, 26); g.fillText("ultra-lime-nu.vercel.app", 72, H - 90);
+  g.fillStyle = C.volt; g.font = body(600, 26); g.fillText("ultra-lime-nu.vercel.app", 72, H - 90);
   return new Promise((ok) => cv.toBlob((b) => ok(b), "image/png"));
 }
 

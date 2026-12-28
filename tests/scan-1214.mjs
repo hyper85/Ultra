@@ -8,7 +8,7 @@ import { openApp, check, mk } from "./seed.mjs";
 import { aerobicEfficiency } from "../src/aerobic.js";
 import en from "../src/lang/en.js";
 const { ok, done } = check();
-const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then(() => page.waitForTimeout(400));
+const tab = (page, i) => page.locator(`[data-tab="${["today", "plan", "overblik", "coach", "more"][i]}"]`).click().then(() => page.waitForTimeout(400));
 {
   ok(en["løbet km"] === "km run" && en["løbet"] === "the race", "løbet km → km run; løbet (a race) → the race");
   const easy = (day, hr = 128) => mk(day, 8, 52, "Run", hr);

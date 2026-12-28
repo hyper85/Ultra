@@ -35,6 +35,7 @@ try {
   const page = await ctx.newPage();
   await page.goto(url, { waitUntil: "networkidle" });
   await page.locator("nav.tabbar").waitFor({ timeout: 15000 });
+  await page.addStyleTag({ content: "main .today-kind { text-transform: none !important; }" }); // the mail names the session as it is written
   const brief = await page.evaluate(() => {
     // innerText needs layout, so it is read on the live element; the lines of buttons, fields and chips are dropped.
     const clean = (el) => { if (!el) return ""; const skip = new Set([...el.querySelectorAll("button, input, textarea, select, .rpe-chips, .quick-rpe, .weekfields, .sick-actions")].flatMap((x) => (x.innerText || x.value || "").split("\n")).map((s) => s.trim()).filter(Boolean)); return el.innerText.split("\n").map((s) => s.trim()).filter((s) => s && !skip.has(s)).join("\n"); };
@@ -43,7 +44,7 @@ try {
     const days = [...document.querySelectorAll(".week-panel .thisweek > *, .week-panel .days > *")].map((d) => d.innerText.replace(/\s+/g, " ").trim()).filter(Boolean);
     return {
       date: head?.querySelector("h1, h2, .today-date, b")?.innerText?.trim() || lines(head)[0] || "",
-      chips: [...(head?.querySelectorAll(".meta-chip") || [])].map((c) => c.innerText.trim()),
+      chips: [...document.querySelectorAll(".week-panel .meta-chip, .today-head .meta-chip")].map((c) => c.innerText.trim()),
       readiness: lines(document.querySelector("#readiness summary")),
       advice: [...document.querySelectorAll("main .advice")].map((a) => clean(a).replace(/\s+/g, " ")).filter((x) => x && !/Ny udgave/.test(x)),
       card: lines(document.querySelector("main .today")),
@@ -63,7 +64,7 @@ try {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#161616;border-radius:16px;overflow:hidden">
 <tr><td style="padding:18px 20px 8px"><div style="font:800 20px/1 system-ui,sans-serif;letter-spacing:.04em;color:#f5f5f5">ULTRAPLAN</div>
 <div style="font:14px/1.4 system-ui,sans-serif;color:#9a9a9a;margin-top:6px">${esc([brief.date, ...brief.chips, brief.race].filter(Boolean).join(" · "))}</div></td></tr>
-${block("I dag", `<div style="font:700 15px/1.3 system-ui,sans-serif;color:#f5f5f5">${esc(kind)}</div>${km ? `<div style="font:800 44px/1.1 system-ui,sans-serif;color:#dfff00">${esc(km)} <span style="font-size:18px;color:#9a9a9a">km</span></div>` : ""}${brief.card.slice(1).filter((l) => l !== kmLine && l !== "km").map((l) => p(l)).join("")}`)}
+${block("I dag", `<div style="font:700 15px/1.3 system-ui,sans-serif;color:#f5f5f5">${esc(kind)}</div>${km ? `<div style="font:800 44px/1.1 system-ui,sans-serif;color:#d7ff3a">${esc(km)} <span style="font-size:18px;color:#9a9a9a">km</span></div>` : ""}${brief.card.slice(1).filter((l) => l !== kmLine && l !== "km").map((l) => p(l)).join("")}`)}
 ${block("Dagsform", brief.readiness.length ? p(brief.readiness.join(" · ")) : "")}
 ${block("Ugen", (brief.week ? p(brief.week, "font-weight:600") : "") + (brief.days.length ? p(brief.days.join(" · "), "color:#c8c8c8;font-size:14px") : ""))}
 ${block("Råd", brief.advice.map((a) => p(a)).join(""))}

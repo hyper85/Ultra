@@ -314,7 +314,7 @@ export default {
   "Zonerne er pulsreserve (Karvonen): hvilepuls + en procent af forskellen op til makspuls ({reserve} slag). Det er det samme som Garmin og Strava med indstillingen % af pulsreserve.": "The zones are heart-rate reserve (Karvonen): resting heart rate plus a percentage of the gap up to max ({reserve} beats). It is the same as Garmin and Strava set to % of heart-rate reserve.",
   "Zonerne er % af makspuls. Skriv din hvilepuls ind under Dig, så bruger appen pulsreserven (Karvonen) ligesom Garmin og Strava.": "The zones are % of max heart rate. Enter your resting heart rate under You, and the app uses the heart-rate reserve (Karvonen) like Garmin and Strava.",
   // Garmin Personal API
-  "Log ind under Mere → Konto for at forbinde Garmin.": "Log in under More → Account to connect Garmin.",
+  "Log ind under Indstillinger → Konto for at forbinde Garmin.": "Log in under Settings → Account to connect Garmin.",
   "Garmin findes kun i den udgave, der kører på Vercel.": "Garmin only works in the version running on Vercel.",
   "Garmin-forbindelsen fejlede ({status}).": "The Garmin connection failed ({status}).",
   "1 dag med hvilepuls": "1 day of resting heart rate",
@@ -341,6 +341,6 @@ export default {
   "ud fra dine {n} lange ture de sidste 8 uger": "from your {n} long runs of the last 8 weeks",
   "ud fra dine {n} lange ture de sidste 8 uger (svarer til {pace}/km på flad vej), {km} km og {vert} m+": "from your {n} long runs of the last 8 weeks (equal to {pace}/km on the flat), {km} km and {vert} m+",
   "inkl. ca. {n} min i depoter · ": "incl. about {n} min at aid stations · ",
-  "Skriv din vægt, højde og alder under Mere → Dig, så regner appen dagens kost ud.": "Enter your weight, height and age under More → You, and the app works out the day's food.",
+  "Skriv din vægt, højde og alder under Indstillinger → Dig, så regner appen dagens kost ud.": "Enter your weight, height and age under Settings → You, and the app works out the day's food.",
   "Udfyld Dig": "Fill in You",
 };

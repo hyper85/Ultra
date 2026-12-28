@@ -27,11 +27,11 @@ await page.goto(URL0, { waitUntil: "load" }); await page.waitForTimeout(2500);
 ok(calls["/api/strava"] > 0 && calls["/api/garmin"] > 0, `the app asked Strava and Garmin for their status (${JSON.stringify(calls)})`);
 ok(await page.locator("nav.tabbar").count() === 1 && !/Noget gik galt/.test(await page.locator("body").innerText()), "no crash: the app is there with its tab bar");
 // AI coach
-await page.locator("nav.tabbar button").nth(3).click(); await page.waitForTimeout(300);
+await page.locator('[data-tab="coach"]').click(); await page.waitForTimeout(300);
 const ta = page.locator(".composer textarea"); await ta.fill("Hvordan griber jeg ugen an?"); await ta.press("Enter"); await page.waitForTimeout(800);
 ok(/AI-træneren svarede ikke som forventet/.test(await page.locator("main").innerText()), "the coach says it did not answer as expected");
 // account deletion: a 200 HTML answer is not a deletion
-await page.locator("nav.tabbar button").nth(4).click(); await page.waitForTimeout(300);
+await page.locator('[data-tab="more"]').click(); await page.waitForTimeout(300);
 const konto = page.locator("details#konto"); if (!(await konto.evaluate((d) => d.open))) await konto.locator("summary").click();
 let alerted = false; page.on("dialog", (d) => { alerted = true; d.dismiss(); });
 await konto.getByRole("button", { name: "Slet min konto" }).click();

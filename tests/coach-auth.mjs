@@ -15,7 +15,7 @@ const t0 = 1_000_000; let over = false; for (let i = 0; i < 40; i++) over = over
 ok(!over && mod.overRate("u2", t0 + 41) === true && mod.overRate("u2", t0 + 3600_001 + 40) === false, "40 questions an hour pass, the 41st is braked, an hour later it opens again");
 const res = { code: 0, body: null, status(c) { this.code = c; return this; }, setHeader() { return this; }, end(b) { this.body = JSON.parse(b); } };
 await mod.default({ method: "POST", headers: {}, body: { question: "Hej", context: {}, lang: "da" } }, res);
-ok(res.code === 401 && res.body.login === true && /Log ind under Mere → Konto/.test(res.body.error), `the handler refuses a caller without a session before any AI call (${res.code} ${res.body?.error})`);
+ok(res.code === 401 && res.body.login === true && /Log ind under Indstillinger → Konto/.test(res.body.error), `the handler refuses a caller without a session before any AI call (${res.code} ${res.body?.error})`);
 delete process.env.SUPABASE_URL; delete process.env.SUPABASE_ANON_KEY; delete process.env.ZAI_API_KEY;
 // ---- app (auth build)
 const URL0 = process.env.ULTRA_AUTH_URL || "http://localhost:4175/";
@@ -34,7 +34,7 @@ const run = async (loggedIn, expired = false) => {
   await ctx.route("**/api/coach", (r) => { auth.push(r.request().headers().authorization || ""); return expired ? r.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ login: true, error: "Din session er udløbet. Log ind igen for at bruge AI-træneren." }) }) : r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ text: "Tag den roligt i dag." }) }); });
   const page = await ctx.newPage(); const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(URL0, { waitUntil: "load" }); await page.waitForTimeout(1500);
-  await page.locator("nav.tabbar button").nth(3).click(); await page.waitForTimeout(300);
+  await page.locator('[data-tab="coach"]').click(); await page.waitForTimeout(300);
   return { browser, page, auth, errors };
 };
 { // an expired session: the coach's 401 says so, with a way to log in

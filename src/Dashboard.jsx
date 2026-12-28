@@ -8,8 +8,11 @@ import { hrAt, karvonen } from "./hr.js";
 import { records, equivalents, fmtRaceTime } from "./records.js";
 import { liftProgress } from "./lifts.js";
 import { fmtKg } from "./Strength.jsx";
+import { GROUPS, SCHEMAS, findSport } from "./sports.js";
+import { groupsIn, mmss, sportRecords, weeklyMinutes } from "./workouts.js";
+import { useState } from "react";
 
-/* Fremskridt → Overblik: the runner's numbers on one screen (App.jsx renders the title and the Overblik · Log segment
+/* Fremgang → Overblik: the runner's numbers on one screen (App.jsx renders the title and the Overblik · Log segment
    above). One grid of stat tiles (the ACWR tile scrolls to its chart), then the pictures: weekly km against the plan,
    ACWR over time, pace on easy runs, months from the watch, and sleep / resting heart rate when the log has them.
    Inline SVG, one accent for "you", muted for the plan, the app's green/amber/red for the ACWR states. */
@@ -19,6 +22,50 @@ const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
 const acwrClass = (v) => (v == null ? "" : v > 1.5 ? "bad" : v > 1.3 ? "warn" : v >= 0.8 ? "good" : "low");
 // The fitness categories as the engine names them (Danish); shown through t().
 const CATS = ["Meget lav", "Lav", "Middel", "God", "Fremragende", "Elite"];
+
+const exLabel = (name) => (getLang() === "da" && COACH_DA[name.toLowerCase()]) || t(name);
+/* Minutes in training per week, stacked by sport: everything the runner does, not only the kilometres. */
+function SportTime({ acts, today, custom }) {
+  const rows = weeklyMinutes(acts, { today, weeks: 6, custom }); if (!rows.some((r) => r.total > 0)) return null;
+  const max = Math.max(...rows.map((r) => r.total)); const groups = groupsIn(rows);
+  const h = (m) => (m >= 60 ? t("{h} t", { h: (Math.round((m / 60) * 10) / 10).toLocaleString(locale()) }) : `${m} min`);
+  return (
+    <div className="panel" id="sport-time">
+      <div className="row-between"><h2 style={{ margin: 0 }}>{t("Træningstid pr. uge")}</h2><span className="muted">{t("al sport")}</span></div>
+      <div className="sp-bars" role="img" aria-label={`${t("Træningstid pr. uge")}: ${rows.map((r) => h(r.total)).join(", ")}`}>
+        {rows.map((r) => <div key={r.key} title={groups.filter(([g]) => r.by[g]).map(([g, l]) => `${t(l)} ${h(r.by[g])}`).join(" · ")}><b>{r.total ? h(r.total) : "–"}</b><div className="sp-stack">{GROUPS.filter(([g]) => r.by[g] > 0).map(([g]) => <i key={g} style={{ height: `${Math.round((r.by[g] / max) * 108)}px`, background: `var(--sp-${g})` }} />)}</div><small>{parseLocal(r.key).toLocaleDateString(locale(), { day: "numeric", month: "numeric" })}</small></div>)}
+      </div>
+      <div className="sp-legend">{groups.map(([g, l]) => <span key={g}><i style={{ background: `var(--sp-${g})` }} aria-hidden="true" />{t(l)}</span>)}</div>
+    </div>
+  );
+}
+/* One exercise over time (kilos per session), with a chip per exercise that has at least two sessions. */
+function ExerciseProgress({ lifts }) {
+  const rows = liftProgress(lifts).slice(0, 12); const [pick, setPick] = useState(null); if (!rows.length) return null;
+  const r = rows.find((x) => x.name === pick) || rows[0]; const pts = lifts[r.name]; const kg = pts.map(([, k]) => k); const lo = Math.min(...kg), hi = Math.max(...kg), W = 326, H = 84;
+  const T = pts.map(([d]) => parseLocal(d).getTime()); const span = T[T.length - 1] - T[0] || 1; const xy = kg.map((k, i) => [6 + ((T[i] - T[0]) / span) * (W - 16), hi === lo ? H / 2 : 10 + (1 - (k - lo) / (hi - lo)) * (H - 24)]);
+  return (
+    <div className="panel" id="exercise">
+      <div className="ex-prog"><div><h2>{exLabel(r.name)}</h2><small>{t("{n} pas siden {d}", { n: r.n, d: parseLocal(pts[0][0]).toLocaleDateString(locale(), { day: "numeric", month: "short" }) })}</small></div><div><b>{fmtKg(r.latest)} kg</b><small className={r.change > 0 ? "up" : ""}>{r.change > 0 ? t("{kg} kg mere", { kg: fmtKg(r.change) }) : r.change < 0 ? t("{kg} kg mindre", { kg: fmtKg(-r.change) }) : t("samme vægt")}</small></div></div>
+      <svg className="ex-line" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t("{name}: fra {a} til {b} kg over {n} pas", { name: exLabel(r.name), a: fmtKg(r.first), b: fmtKg(r.latest), n: r.n })}>
+        <path d={`M0 ${H - 2}h${W}`} stroke="#2e2f2a" /><path d={`M${xy.map((p) => p.map((v) => v.toFixed(1)).join(" ")).join("L")}`} fill="none" stroke="var(--sp-strength)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" /><circle cx={xy[xy.length - 1][0]} cy={xy[xy.length - 1][1]} r="5" fill="var(--volt)" />
+      </svg>
+      {rows.length > 1 && <div className="chips" role="group" aria-label={t("Vælg øvelse")}>{rows.map((x) => <button type="button" key={x.name} className={x.name === r.name ? "on" : ""} aria-pressed={x.name === r.name} onClick={() => setPick(x.name)}>{exLabel(x.name)}</button>)}</div>}
+    </div>
+  );
+}
+/* The best of every sport that is not running (those are under Rekorder already). */
+function SportRecords({ acts, custom }) {
+  const best = {}; for (const r of sportRecords(acts, custom)) { if (!best[r.sport] || (r.what === "kg" && best[r.sport].what !== "kg") || r.what === "p100") best[r.sport] = r; }
+  const rows = Object.values(best).slice(0, 8); if (!rows.length) return null;
+  const val = (r) => r.what === "kg" ? `${fmtKg(r.value)} kg` : r.what === "rounds" ? tn(r.value, SCHEMAS.rounds.one, SCHEMAS.rounds.many) : r.what === "p100" ? mmss(r.value) : r.what === "km" ? `${r.value.toLocaleString(locale())} km` : `${r.value} min`;
+  const sub = (r) => r.what === "kg" ? exLabel(r.name) : r.what === "rounds" ? t("flest i ét pas") : r.what === "p100" ? t("bedste 100 m") : r.what === "km" ? t("længste") : t("længste pas");
+  return (
+    <div className="panel" id="sport-records"><h2 style={{ margin: 0 }}>{t("Rekorder i din sport")}</h2>
+      <div className="sport-records">{rows.map((r) => { const sp = findSport(r.sport, custom); return <div key={r.sport}><span style={{ color: `var(--sp-${sp.g})` }}>{sp.custom ? sp.n : t(sp.n)}</span><b>{val(r)}</b><small>{sub(r)}, {parseLocal(r.day).toLocaleDateString(locale(), { day: "numeric", month: "short" })}</small></div>; })}</div>
+    </div>
+  );
+}
 
 /* Grouped bars: plan (muted) and ran (accent) per week. */
 function Bars({ rows, height = 150, cur }) {
@@ -170,6 +217,7 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
   const category = fitness ? t(fitness.category) : "";
   return (
     <>
+      <SportTime acts={acts} today={todayStr} custom={p.sports} />
       <div className="tiles">
         {strengthWeek ? <Tile label={t("Denne uge")} value={strengthWeek.done} unit={` / ${tn(strengthWeek.n, "1 styrkepas", "{n} styrkepas")}`} sub={t("uge {i}", { i: cur.i })} />
           : <Tile label={t("Denne uge")} value={curLog.km || 0} unit={` / ${cur.km} km`} title={curEff ? t("100 højdemeter ≈ 1 km fladt") : undefined} sub={curEff + (plan.rolling ? (pct != null ? t("{pct} % af planen · uge {i}", { pct, i: cur.i }) : t("uge {i}", { i: cur.i })) : pct != null ? t("{pct} % af planen · uge {i} af {n}", { pct, i: cur.i, n: plan.weeks }) : t("uge {i} af {n}", { i: cur.i, n: plan.weeks }))} />}
@@ -177,12 +225,12 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
         <Tile label={t("Snit sidste 4 uger")} value={last4.length ? Math.round(mean(last4)) : "–"} unit={` ${t("km/uge")}`} title={last4.length && effNote(mean(eff4), mean(last4)) ? t("100 højdemeter ≈ 1 km fladt") : undefined} sub={last4.length ? effNote(mean(eff4), mean(last4), t("/uge")) + tn(last4.length, "1 uge med data", "{n} uger med data") : t("log en uge først")} />
         {(() => { const a = weekYoung && acwrLast ? acwrLast : acwr; const label = weekYoung && acwrLast ? t("ACWR, uge {i}", { i: lastDone.i }) : t("ACWR nu"); const rec = cur.recovery; const verdict = a ? (a.v > 1.5 && rec ? t("Højt, men ventet efter {name}", { name: rec.after }) : a.v > 1.5 ? t("Rødt: skær ned, ingen hårde pas") : a.v > 1.3 ? t("Gult: hold igen") : a.v >= 0.8 ? t("Grønt: belastningen passer") : t("Lavt: der er plads")) + (a.est ? ` · ${t("estimat")}` : "") : t("kommer, når ugen har km og RPE"); return (
           <Tile onClick={loadRows.filter((r) => r.v != null).length >= 2 ? () => document.getElementById("chart-acwr")?.scrollIntoView({ behavior: "smooth", block: "start" }) : undefined} title={loadRows.filter((r) => r.v != null).length >= 2 ? t("Se grafen") : undefined} label={label} value={a ? a.v.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "–"} sub={weekYoung && acwrLast ? `${verdict} · ${t("denne uge er i gang")}` : verdict} cls={a && a.v > 1.5 && rec ? "warn" : acwrClass(a?.v)} />); })()}
-        <Tile label={t("Længste tur, 4 uger")} value={longest ?? "–"} unit=" km" sub={recent.length ? tn(recent.length, "1 tur · {per} pr. uge", "{n} ture · {per} pr. uge", { per: r1(recent.length / 4) }) : t("ingen ture i loggen")} />
+        <Tile label={t("Længste tur, 4 uger")} value={longest ?? "–"} unit=" km" sub={recent.length ? tn(recent.length, "1 tur · {per} pr. uge", "{n} ture · {per} pr. uge", { per: r1(recent.length / 4).toLocaleString(locale()) }) : t("ingen ture i loggen")} />
         {(() => { const v28 = recent.reduce((a, x) => a + (x.vert || 0), 0); const k28 = recent.reduce((a, x) => a + x.km, 0); const race = p.raceKm > 0 && p.raceVert > 0 ? Math.round(p.raceVert / p.raceKm) : null; const mine = k28 > 0 ? Math.round(v28 / k28) : null; return v28 > 0 ? <Tile label={t("Højdemeter, 4 uger")} value={v28} unit=" m+" sub={race ? t("{mine} m/km · løbet kræver {race} m/km", { mine, race }) : t("{mine} m/km", { mine })} cls={race && mine != null ? (mine >= race * 0.6 ? "good" : mine >= race * 0.3 ? "warn" : "bad") : ""} /> : null; })()}
         {!strengthWeek && <Tile label={t("Planen indtil nu")} value={done.length ? `${Math.round((ranToDate / Math.max(1, planKmToDate)) * 100)} %` : "–"} sub={done.length ? t("{ran} af {plan} km i alt · uge for uge: {hit} på planen", { ran: Math.round(ranToDate), plan: Math.round(planKmToDate), hit }) + (over ? t(", {n} over", { n: over }) : "") + (under ? t(", {n} under", { n: under }) : "") + (hikeKmDone >= 5 ? t(" · heraf {km} km gang", { km: Math.round(hikeKmDone) }) : "") : t("første uge er i gang")} cls={rated.length && hit === 0 && over > 0 ? "warn" : ""} />}
         {hasRace && p.raceKm > 0 && (() => { const pace = insights.summary.racePaceMinKm; const basis = insights.summary.racePaceBasis; const min = predictFinish({ km: p.raceKm, vert: p.raceVert || 0, easyPaceMinKm: pace, level: p.level || 2 }); return (
           <Tile label={t("Prognose")} value={fmtTime(min)} sub={`${p.raceGoal ? t("dit mål {goal} · ", { goal: p.raceGoal }) : ""}${stopMin(+p.raceKm) ? t("inkl. ca. {n} min i depoter · ", { n: stopMin(+p.raceKm) }) : ""}${basis?.kind === "long" ? t("ud fra dine {n} lange ture de sidste 8 uger", { n: basis.n }) : pace ? (insights.summary.easyPaceEst ? t("ud fra dit tempo (uden puls)") : t("ud fra dit rolige tempo")) : t("standardtempo, indtil loggen har rolige ture")}`} onClick={onRaceDay} title={onRaceDay ? t("Åbn Løbsdag") : undefined} />); })()}
-        {fitness && fitnessBased && <Tile label={t("Fitnessalder")} value={fitness.ageFloor ? t("under 25") : fitness.fitnessAge} unit={fitness.ageFloor ? "" : ` ${t("år")}`} title={fitness.ageFloor ? t("Over snittet for 20–29-årige. Tabellen går ikke yngre.") : undefined} sub={t("VO2 max {vo2}{est} · {cat}, bedre end {pct} % på din alder", { vo2: fitness.vo2, est, cat: category.toLowerCase(), pct: fitness.percentile })} cls={fitness.percentile >= 50 ? "good" : ""} />}
+        {fitness && fitnessBased && <Tile label={t("Fitnessalder")} value={fitness.ageFloor ? t("under 25") : fitness.fitnessAge} unit={fitness.ageFloor ? "" : ` ${t("år")}`} title={fitness.ageFloor ? t("Over snittet for 20–29-årige. Tabellen går ikke yngre.") : undefined} sub={t("VO2 max {vo2}{est} · {cat}, bedre end {pct} % på din alder", { vo2: fitness.vo2.toLocaleString(locale()), est, cat: category.toLowerCase(), pct: fitness.percentile })} cls={fitness.percentile >= 50 ? "good" : ""} />}
         {latest(vo2) != null && !fitness?.measured && <Tile label="VO2 max" value={latest(vo2)} sub={t("fra dit ur")} />}
         </>}
       </div>
@@ -214,11 +262,8 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
               <p className="muted" style={{ margin: "8px 0 0" }}>{t("Anslået ud fra dine hurtigste ture det seneste år. Løber du sjældent hurtigt, kan du mere.")}</p>
             </>}
           </div>); })()}
-        {(() => { const rows = liftProgress(p.lifts).slice(0, 8); if (!rows.length) return null; return (
-          <div className="panel" id="lifts">
-            <div className="row-between"><h2 style={{ margin: 0 }}>{t("Styrke, kg")}</h2><span className="muted">{t("første → seneste")}</span></div>
-            <table className="lift-table"><tbody>{rows.map((r) => <tr key={r.name}><td>{(getLang() === "da" && COACH_DA[r.name.toLowerCase()]) || t(r.name)}<small className="muted"> · {tn(r.n, "1 pas", "{n} pas")}</small></td><td className="num">{fmtKg(r.first)} → <b>{fmtKg(r.latest)}</b></td><td className={`num ${r.change > 0 ? "good" : ""}`}>{r.change > 0 ? `+${fmtKg(r.change)}` : r.change < 0 ? `−${fmtKg(-r.change)}` : "±0"}</td></tr>)}</tbody></table>
-          </div>); })()}
+        <ExerciseProgress lifts={p.lifts} />
+        <SportRecords acts={acts} custom={p.sports} />
         {shown.some((r) => r.ran > 0) && <div className="panel">
           <div className="row-between"><h2 style={{ margin: 0 }}>{t("Km pr. uge")}</h2><span className="muted"><i className="sw plan" /> {t("plan")} <i className="sw ran" /> {t("løbet km")}</span></div>
           <Bars rows={shown} cur={cur.key} />

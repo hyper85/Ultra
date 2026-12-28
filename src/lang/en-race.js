@@ -47,7 +47,7 @@ export default {
   "Kontanter/kort og ID": "Cash/card and ID",
   "Pacing-plan skrevet på armen eller i lommen": "Pacing plan written on your arm or in a pocket",
   // RaceDay.jsx
-  "Skriv løbets distance under Mere → Løbet, så regner appen pacing, mad og pakkeliste ud.": "Enter the race distance under More → Race and the app works out pacing, fuelling and the kit list.",
+  "Skriv løbets distance under Indstillinger → Løbet, så regner appen pacing, mad og pakkeliste ud.": "Enter the race distance under Settings → Race and the app works out pacing, fuelling and the kit list.",
   "Måltid (timer og minutter)": "Goal time (hours and minutes)",
   "Appens skøn": "The app's estimate",
   "ud fra dit rolige tempo {pace}/km, {km} km og {vert} m+": "from your easy pace {pace}/km, {km} km and {vert} m of climb",

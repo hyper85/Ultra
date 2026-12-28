@@ -4,14 +4,14 @@
    - records.js: longest / biggest week / fastest, and Riegel equivalents from the best recent run
    - quicklog.js: a typed sentence fills the log form (Danish and English); nonsense fills nothing
    - UI: the kilo field on a strength day, the Dagsform card with its reasons, the weekly review (mocked AI), the
-     Rekorder and Styrke panels on Fremskridt, the quick log field – on the phone without sideways scroll */
+     Rekorder and Styrke panels on Fremgang, the quick log field – on the phone without sideways scroll */
 import { openApp, check, mk } from "./seed.mjs";
 import { addLift, liftInfo, liftProgress, cleanLifts } from "../src/lifts.js";
 import { readiness, readinessFor } from "../src/readiness.js";
 import { records, equivalents, riegel, fmtRaceTime } from "../src/records.js";
 import { parseQuick } from "../src/quicklog.js";
 const { ok, done } = check();
-const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then(() => page.waitForTimeout(300));
+const tab = (page, i) => page.locator(`[data-tab="${["today", "plan", "overblik", "coach", "more"][i]}"]`).click().then(() => page.waitForTimeout(300));
 const body = async (page) => (await page.locator("main").innerText()).replace(/\s+/g, " ");
 const noScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 // ---- engines
@@ -70,9 +70,9 @@ const strength = { coachMode: false, mode: "strength", style: "hybrid", gear: "g
   ok(await f.locator("input").getAttribute("placeholder") === "62,5" && /samme vægt to gange: prøv 62,5/.test(await f.innerText()), "same weight twice: the field suggests 62,5");
   await f.locator("input").fill("65"); await f.locator("input").blur(); await b.page.waitForTimeout(300);
   ok(/Ny rekord/.test(await b.page.locator(".today .ex-kg").first().innerText()), "65 kg after 60: Ny rekord");
-  await tab(b.page, 2); await b.page.locator("#lifts").waitFor({ timeout: 5000 }).catch(() => {});
+  await tab(b.page, 2); await b.page.locator("#exercise").waitFor({ timeout: 5000 }).catch(() => {});
   const x = await body(b.page);
-  ok(/Styrke, kg/i.test(x) && /60 → 65/.test(x) && /\+5/.test(x) && await noScroll(b.page), "Fremskridt: the strength table shows first → latest and the gain");
+  ok(/3 pas siden 11\. nov\. 65 kg 5 kg mere/.test(x) && await noScroll(b.page), "Fremgang: the exercise panel shows the latest weight and the gain");
   ok(b.errors.length === 0, `no errors ${b.errors.join(";")}`);
   await b.browser.close();
   const c = await openApp({ lang: "da", at: "2026-11-25T09:00:00", patch: { ...strength, gear: "none" } });
@@ -112,7 +112,7 @@ const strength = { coachMode: false, mode: "strength", style: "hybrid", gear: "g
   ok(/Fokus: hold de rolige ture rolige/.test(await a.page.locator("#review").innerText()) && await a.page.getByRole("button", { name: "Lav en ny" }).count() === 1, "the review is kept on the device for that week");
   await tab(a.page, 2); await a.page.locator("#records").waitFor({ timeout: 5000 }).catch(() => {});
   const x = await body(a.page);
-  ok(/Rekorder/i.test(x) && /Længste tur 10 km/.test(x) && /Største uge 18 km/.test(x) && /Hurtigste tur, 5 km\+ \d:\d{2}\/km/.test(x), `Fremskridt: Rekorder (${(x.match(/Rekorder.{0,120}/i) || [""])[0]})`);
+  ok(/Rekorder/i.test(x) && /Længste tur 10 km/.test(x) && /Største uge 18 km/.test(x) && /Hurtigste tur, 5 km\+ \d:\d{2}\/km/.test(x), `Fremgang: Rekorder (${(x.match(/Rekorder.{0,120}/i) || [""])[0]})`);
   ok(/Det kan du løbe/i.test(x) && /5 km \d{2}:\d{2} fra \d+ km · [^ ]+ [^ ]+ 10 km [\d:]{5,7} fra/.test(x) && /Anslået ud fra dine hurtigste ture det seneste år/.test(x) && await noScroll(a.page), "Det kan du løbe: 5 and 10 km from the best run, labelled as an estimate");
   // quick log: open the chooser on today, type a sentence
   await tab(a.page, 0);
@@ -127,13 +127,13 @@ const strength = { coachMode: false, mode: "strength", style: "hybrid", gear: "g
   ok(a.errors.length === 0, `no errors ${a.errors.join(";")}`);
   await a.browser.close();
 }
-// ---- a new user's Fremskridt: one tile and what will come, no invented fitness age
+// ---- a new user's Fremgang: one tile and what will come, no invented fitness age
 {
   const own = { coachMode: false, mode: "fitness", raceDate: "", raceKm: "", raceName: "", startDate: "2026-10-05", restHR: 48, maxHR: 189, age: 34, sched: { A: wk, B: wk } };
   const a = await openApp({ lang: "da", empty: true, patch: own });
   await tab(a.page, 2); await a.page.locator("#soon").waitFor({ timeout: 5000 }).catch(() => {});
   let x = await body(a.page);
-  ok(/Ingen ture endnu/.test(x) && /Det kommer her/i.test(x) && /Efter første tur/.test(x) && /Denne uge 0 \//.test(x), "new user: Fremskridt says what will come and when");
+  ok(/Ingen ture endnu/.test(x) && /Det kommer her/i.test(x) && /Efter første tur/.test(x) && /Denne uge 0 \//.test(x), "new user: Fremgang says what will come and when");
   ok(!/Fitnessalder|VO2|under 20|ACWR nu|Snit sidste 4 uger|Planen indtil nu/.test(x) && await noScroll(a.page), "new user: no fitness age from two profile numbers, no tiles of dashes");
   ok(a.errors.length === 0, `no errors ${a.errors.join(";")}`);
   await a.browser.close();
@@ -153,7 +153,7 @@ const strength = { coachMode: false, mode: "strength", style: "hybrid", gear: "g
   ok(/Coming here/i.test(await body(e.page)) && /After your first run/.test(await body(e.page)), "English: Coming here");
   await e.browser.close();
 }
-// ---- VO2 max from the watch: typed under Mere → Dig, the fitness age says "målt" and never an age below the table
+// ---- VO2 max from the watch: typed under Indstillinger → Dig, the fitness age says "målt" and never an age below the table
 {
   const a = await openApp({ lang: "da", once: true });
   await tab(a.page, 2); await a.page.locator("#records").waitFor({ timeout: 5000 }).catch(() => {});

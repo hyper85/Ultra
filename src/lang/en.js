@@ -6,4 +6,5 @@ import enRace from "./en-race.js";
 import enCoach from "./en-coach.js";
 import enMeals from "./en-meals.js";
 import enStrength from "./en-strength.js";
-export default { ...enEngine, ...enScreens, ...enApp, ...enRace, ...enCoach, ...enMeals, ...enStrength };
+import enTrain from "./en-train.js";
+export default { ...enEngine, ...enScreens, ...enApp, ...enRace, ...enCoach, ...enMeals, ...enStrength, ...enTrain };

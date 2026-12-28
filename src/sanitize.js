@@ -1,6 +1,7 @@
 import { ymd, parseLocal } from "./import.js";
 import { cleanLifts } from "./lifts.js";
 import { cleanRemoved } from "./removed.js";
+import { cleanSets, cleanSports, cleanWorkouts } from "./workouts.js";
 
 /* Stored data the app did not write itself, or wrote and then lost half of (a phone killed mid-write, an old version,
    a cloud row edited by hand), must never stop the app: one null activity or an impossible date used to hang or crash
@@ -28,6 +29,8 @@ export function cleanActs(acts) {
     c.hr = finite(a.hr) && +a.hr > 25 && +a.hr < 250 ? +a.hr : null;
     for (const k of ["maxHr", "vert", "incline", "rpe"]) { if (k in c && !(finite(c[k]) && +c[k] > 0)) delete c[k]; else if (k in c) c[k] = +c[k]; }
     if ("rpe" in c && (c.rpe < 1 || c.rpe > 10)) delete c.rpe;
+    if ("sport" in c && typeof c.sport !== "string") { delete c.sport; delete c.sets; }
+    if ("sets" in c) { c.sets = cleanSets(c.sets); if (!c.sets.length) delete c.sets; }
     out[c.id] = c;
   }
   return out;
@@ -71,6 +74,8 @@ export function cleanProfile(p) {
   if ("historyFrom" in c && !validDay(c.historyFrom)) delete c.historyFrom;
   if ("lifts" in c) c.lifts = cleanLifts(c.lifts);
   if ("removed" in c) c.removed = cleanRemoved(c.removed);
+  if ("workouts" in c) c.workouts = cleanWorkouts(c.workouts);
+  if ("sports" in c) c.sports = cleanSports(c.sports);
   if ("sick" in c && !(isObj(c.sick) && validDay(c.sick.from) && (c.sick.to == null || (validDay(c.sick.to) && c.sick.to >= c.sick.from)))) delete c.sick;
   if ("coachPlan" in c && c.coachPlan != null && !isObj(c.coachPlan)) delete c.coachPlan;
   return c;

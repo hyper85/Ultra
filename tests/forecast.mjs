@@ -17,10 +17,10 @@ const longs = { a: run("2026-11-01", 22, 132, 150, 138), b: run("2026-11-08", 26
   const p = longRunPace({ a: longs.a, x: { ...longs.a, id: "x" } }, { until: "2026-11-18", maxHR: 186, restHR: 49 }).pace;
   ok(Math.abs(predictFinish({ km: 22, vert: 150, easyPaceMinKm: p }) - 132) <= 1, "predicting a long run from its own pace gives its own time");
 }
-{ // on screen: Fremskridt says what the forecast is based on
+{ // on screen: Fremgang says what the forecast is based on
   const extra = Object.fromEntries(Object.values(longs).map((a) => [a.id, { ...mk(a.day, a.km, a.min, "Run", a.hr), id: a.id, vert: a.vert }]));
   const { browser, page, errors } = await openApp({ lang: "da", at: "2026-11-18T09:00:00", extraActs: extra });
-  await page.locator("nav.tabbar button").nth(2).click(); await page.waitForTimeout(500);
+  await page.locator('[data-tab="overblik"]').click(); await page.waitForTimeout(500);
   const tile = (await page.locator(".tile", { hasText: "Prognose" }).first().innerText()).replace(/\s+/g, " ");
   ok(/ud fra dine 3 lange ture de sidste 8 uger/.test(tile), `the Prognose tile names its basis (${tile})`);
   ok(errors.length === 0, `no errors ${errors.join(";")}`);

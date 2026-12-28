@@ -107,7 +107,7 @@ export function buildInsights({ plan, log = {}, acts = {}, p = {}, todayKey, max
   const weeks = logged.map((r) => ({ key: r.key, i: r.i, plan: r.km, ran: log[r.key].km, ratio: r.km ? log[r.key].km / r.km : null, rpe: log[r.key].rpe ?? null, hr: log[r.key].hr ?? null }));
   const ratios = weeks.map((w) => w.ratio).filter((x) => x != null);
   const n = weeks.length;
-  // "On plan" like Fremskridt counts it: every finished week with plan km, an unlogged one as 0 km (under).
+  // "On plan" like Fremgang counts it: every finished week with plan km, an unlogged one as 0 km (under).
   const rated = done.filter((r) => r.km > 0);
   const hit = rated.filter((r) => { const x = (+log[r.key]?.km || 0) / r.km; return x >= 0.85 && x <= 1.2; }).length;
   const nRated = rated.length;

@@ -47,7 +47,7 @@ export function NutritionCard({ targets, meals, title = t("Dagens kost"), open =
   if (onSetup) return (
     <section className="panel kost">
       <h2 style={{ margin: 0 }}>{title}</h2>
-      <p className="muted" style={{ margin: "8px 0 0" }}>{t("Skriv din vægt, højde og alder under Mere → Dig, så regner appen dagens kost ud.")} <button type="button" className="linkbtn" onClick={onSetup}>{t("Udfyld Dig")}</button></p>
+      <p className="muted" style={{ margin: "8px 0 0" }}>{t("Skriv din vægt, højde og alder under Indstillinger → Dig, så regner appen dagens kost ud.")} <button type="button" className="linkbtn" onClick={onSetup}>{t("Udfyld Dig")}</button></p>
     </section>
   );
   if (!targets) return null;

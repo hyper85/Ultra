@@ -3,9 +3,16 @@
 Periodiseret ultra-træningsplan, pulszoner, kost og ACWR-belastningstjek – regner selv ud fra dine tal.
 Bygget med Vite + React. PWA: kan lægges på hjemmeskærmen som app.
 
+
+**Al slags træning.** Under Træning starter du et pas i 30 sportsgrene (kampsport, styrke, cykling, svømning, boldspil og
+ketsjer m.m.) eller laver din egen. Et pas har øvelser og sæt: kg og reps, runder med minutter og RPE, meter og tid, km og
+minutter eller et resultat. Appen husker sidste gang, tæller pausen ned, siger til ved rekord og holder passet på telefonen,
+til du gemmer, også uden net. Gem et pas i Mine pas, og tag det igen med ét tryk. Fremgang viser tid pr. uge fordelt på sport,
+udviklingen pr. øvelse og rekorder. Et hårdt pas i enhver sport tæller med i belastningen, som planen tager hensyn til.
+
 ## Sprog
 
-Appen findes på dansk og engelsk. Vælg under Mere → Sprog, på login-siden eller øverst i spørgeskemaet. Valget gemmes på enheden; en ny installation følger telefonens sprog. Dansk er kildesproget: alle tekster i koden er danske og slås op i `src/lang/en-*.js`, når engelsk er valgt (`t()` i `src/i18n.js`). AI-træneren svarer på det valgte sprog.
+Appen findes på dansk og engelsk. Vælg under Indstillinger → Sprog, på login-siden eller øverst i spørgeskemaet. Valget gemmes på enheden; en ny installation følger telefonens sprog. Dansk er kildesproget: alle tekster i koden er danske og slås op i `src/lang/en-*.js`, når engelsk er valgt (`t()` i `src/i18n.js`). AI-træneren svarer på det valgte sprog.
 
 ## Løbsdag og kalender
 
@@ -16,7 +23,7 @@ Under Plan → Løbsdag regner appen pacing (splits pr. 10 km med kontrolleret s
 Tre dage før et event fra trænerplanen viser I dag et kort med ugedag, starttid, distance, mad og drikke undervejs
 (g kulhydrat i timen, geler i alt, liter) og en huskeliste; dagen før: "pak tasken i aften". Springer du en planlagt
 tur over, siger I dag det næste dag og beder dig lade den ligge. Lange ture får en linje med forventet tid, kulhydrat
-at tage med, væske og et mål for højdemeter ud fra løbets profil. Styrkepas får RPE-knapper som løb. Under Mere → Data
+at tage med, væske og et mål for højdemeter ud fra løbets profil. Styrkepas får RPE-knapper som løb. Under Indstillinger → Data
 → Eksportér kan loggen og alle ture hentes som CSV.
 
 ## Styrke, der skifter
@@ -27,7 +34,7 @@ med step-ups, B = ryg og core (træk, rygstræk, to core-øvelser, bæring). Tr�
 
 ## Træningsform – løb, hybrid, styrke eller form
 
-Spørgeskemaet starter med "Hvad vil du træne?", og du kan skifte når som helst under Mere → Træningsform:
+Spørgeskemaet starter med "Hvad vil du træne?", og du kan skifte når som helst under Indstillinger → Træningsform:
 
 - **Løb mod et løb** – 5 km til ultra. Planen bygger op mod løbsdagen og trapper ned (3 uger før ultra, 2 før maraton,
   1 før kortere løb). Kortere løb får en langtur, der er længere end løbet, og en "Løbsspecifik" fase i stedet for ultra-prep.
@@ -42,7 +49,7 @@ Spørgeskemaet starter med "Hvad vil du træne?", og du kan skifte når som hels
 
 Uden et løb er der ingen nedtælling, Løbsdag eller prognose. Løbedage kan sættes fra 2 til 7. Den indbyggede trænerplan
 (Hammer Trail) tilbydes kun den profil, der allerede bruger den; andre kan importere deres egen træners plan under
-Mere → Trænerplan. Trænerplanen ignorerer træningsformen: den beholder sine dage, km og pas.
+Indstillinger → Trænerplan. Trænerplanen ignorerer træningsformen: den beholder sine dage, km og pas.
 
 ## Syg
 
@@ -62,12 +69,12 @@ ind. Planens egne tal ændres ikke ("Vis original"), og AI-træneren får besked
 
 ## Slet historik
 
-Mere → Nulstil → "Slet historik" sletter ture, ugelog og daglig hvilepuls og sætter en startdato for historikken. Ture fra
+Indstillinger → Nulstil → "Slet historik" sletter ture, ugelog og daglig hvilepuls og sætter en startdato for historikken. Ture fra
 før den dag kommer ikke ind igen – hverken ved genindlæsning, Strava, Garmin eller filimport. "Tillad ældre ture igen"
 fjerner grænsen. Profil, plan og indstillinger bliver stående.
 
 En enkelt tur fra Strava, Garmin eller en fil, som du sletter med "Slet", bliver også væk: den hentes ikke igen ved næste
-synk eller import, og dens km tæller ikke i ugen. Under Mere → Nulstil står, hvor mange slettede ture der holdes ude,
+synk eller import, og dens km tæller ikke i ugen. Under Indstillinger → Nulstil står, hvor mange slettede ture der holdes ude,
 og "Hent slettede ture igen" slår det fra. En tur, du selv har tastet, kan altid tastes igen.
 
 ## Km-effort: højdemeter tæller som km
@@ -99,13 +106,13 @@ Ugekortet viser "Justeret: +25 %-loft (sidste uge X km)" med "Vis original".
 
 - **Styrkelog.** På en styrkedag har hver øvelse med vægt et kg-felt. Feltet viser, hvad du løftede sidst, foreslår næste
   trin (1 kg under 20 kg, ellers 2,5 kg), når du har løftet samme vægt to gange i træk, og markerer en ny rekord.
-  Fremskridt → "Styrke, kg" viser første og seneste vægt pr. øvelse. AI-træneren får de seneste vægte med.
+  Fremgang → "Styrke, kg" viser første og seneste vægt pr. øvelse. AI-træneren får de seneste vægte med.
 - **Dagsform.** Et tal fra 0 til 100 på I dag, når uret leverer daglig hvilepuls: 100 minus fradrag for hvilepuls over din
   normal (7,5 pr. slag), søvn under 7 timer (10 pr. time), HRV mere end 10 % under normal og ACWR over 1,3. Tryk på kortet
   for at se hvert fradrag. Det er et pejlemærke, ikke en medicinsk måling.
 - **Ugens gennemgang.** Under Træner ser AI-træneren på sidste uge: hvad gik godt, hvad skal justeres, og ét fokus for
   denne uge. Gennemgangen gemmes på enheden for den uge.
-- **Rekorder.** Fremskridt viser længste tur, største uge, mest stigning og hurtigste tur over 5 km. "Det kan du løbe"
+- **Rekorder.** Fremgang viser længste tur, største uge, mest stigning og hurtigste tur over 5 km. "Det kan du løbe"
   anslår 5 km, 10 km, halvmaraton og maraton med Riegels formel ud fra dine hurtigste ture det seneste år. Hver
   distance bruger den tur, der giver den bedste tid, så estimatet aldrig er langsommere end en tid, du faktisk har løbet.
 - **Hurtig log.** I log-formularen kan du skrive "8 km på 48 min, hårdt" eller trykke på mikrofonen og sige det. Appen
@@ -125,7 +132,7 @@ Logger du en tur på løbebånd, kan du skrive stigningen i %. Appen regner høj
 
 ## Trænerplanen (coach-plan.json)
 
-Appen bruger trænerens plan (planVersion v4). En ny version importeres under Mere → Trænerplan, som coach-plan.json eller som trænerens Excel-ark (kun Plan-fanen læses). En import skifter kun planens uger, dage, sessioner, fokus og events ud. Loggen, RPE, hvilepuls, søvn, vægt og data fra uret bliver stående. Tracker-fanen i Excel importeres aldrig: appen fører sin egen log.
+Appen bruger trænerens plan (planVersion v4). En ny version importeres under Indstillinger → Trænerplan, som coach-plan.json eller som trænerens Excel-ark (kun Plan-fanen læses). En import skifter kun planens uger, dage, sessioner, fokus og events ud. Loggen, RPE, hvilepuls, søvn, vægt og data fra uret bliver stående. Tracker-fanen i Excel importeres aldrig: appen fører sin egen log.
 
 Events i planen (fx Mammut March, BakkeTrail) erstatter planens dag, og ugen efter et event over 6 timer bliver restitution. I dag viser nedtælling til næste event. Overblik viser aerob effektivitet (tempo ved puls 130 nu mod for 4 uger siden), "Send uge til træner" kopierer ugen som tekst, og Plan → Løbsdag har en løbsplan med omgange, klokkeslæt og cutoff.
 
@@ -170,7 +177,7 @@ log og importerede ture med på tværs af enheder, kobles den på et gratis Supa
 Login sker med en 6-cifret kode på mail (ingen adgangskode); linket i mailen virker også. Glemt adgangskode findes
 derfor ikke: man beder bare om en ny kode.
 
-**Inviter en ven** (Mere → Konto, når du er logget ind) sender Supabase-mailen *Invite user* via `api/invite.js`.
+**Inviter en ven** (Indstillinger → Konto, når du er logget ind) sender Supabase-mailen *Invite user* via `api/invite.js`.
 Det kræver én hemmelig miljøvariabel i Vercel: `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API →
 service_role). Nøglen må aldrig ligge i klienten; funktionen tjekker, at afsenderen er logget ind, før den
 inviterer. Du kan også invitere fra Supabase → Authentication → Users → Invite user. Anon-nøglen er beregnet til at ligge i klienten;
@@ -200,12 +207,12 @@ løbsuge), og i starten af en ny uge en opsummering af sidste uge (km mod planen
 sætnings dom. Overblik viser "Form for din alder" og "Fitnessalder": VO2 max fra Garmins rapport, ellers anslået fra
 hvile- og makspuls med alderskorrektion, sat mod Cooper Institutes normer for alder og køn. Tallet er et estimat.
 
-Fremskridt → Overblik: tryk på fanen Fremskridt for en side med dine tal: denne uge mod planen,
+Fremgang → Overblik: tryk på fanen Fremgang for en side med dine tal: denne uge mod planen,
 snit sidste 4 uger, ACWR nu, længste tur, andre pas, hvor meget af planen du har ramt, og søvn, hvilepuls, VO2 max og
 vægt, når loggen har dem. Under tallene: km pr. uge mod planen, ACWR over tid med det grønne bånd, måned for måned fra
 uret, søvn og hvilepuls som kurver, og de mønstre appen har fundet. Logoet øverst fører altid til forsiden.
 
-Strava-forbindelse: under Mere → Data → Strava trykker du "Forbind Strava" (kræver login). Derefter henter appen dine ture
+Strava-forbindelse: under Indstillinger → Data → Strava trykker du "Forbind Strava" (kræver login). Derefter henter appen dine ture
 selv, hver gang du åbner den: de sidste 120 dage første gang, og alt nyt siden sidst bagefter, gennem den samme
 dublet-tjek som filimport. Garmin sender automatisk til Strava, når de er koblet sammen i Garmin Connect
 (Indstillinger → Tilsluttede apps → Strava). Søvn, hvilepuls, HRV og VO2 max har Strava ikke, dem henter du stadig
@@ -223,14 +230,14 @@ RPE og tæller i ugens belastning som minutter × RPE med halv vægt i forhold t
 
 ### FIT-filer direkte fra uret
 
-Mere → Hent fra filer læser også urets egne FIT-filer (uret som drev → GARMIN → Activity), også når telefonen har
+Indstillinger → Hent fra filer læser også urets egne FIT-filer (uret som drev → GARMIN → Activity), også når telefonen har
 omdøbt dem. En tur, uret aldrig fik afsluttet (den tæller i urets dagstotal, men kan ikke åbnes eller synkroniseres),
 regnes ud fra urets målinger: km, tid fra urets start/stop, gennemsnitspuls og højdemeter. Beskeden siger, at turen er
 genskabt. Kommer den senere fra Strava, bliver den ikke en dublet.
 
 ### Garmin direkte (hvilepuls, søvn og HRV)
 
-Mere → Garmin: lav en personlig API-nøgle i Garmin Connect (Indstillinger → Personal API, op til 1 år) og sæt den ind.
+Indstillinger → Garmin: lav en personlig API-nøgle i Garmin Connect (Indstillinger → Personal API, op til 1 år) og sæt den ind.
 Serveren (`api/garmin.js`) tjekker nøglen hos Garmin og gemmer den i tabellen `garmin_keys`, som kun serveren kan læse.
 Nøglen kommer aldrig tilbage til browseren. Derefter hentes hvilepuls, søvn og HRV dag for dag, hver gang appen
 åbnes (første gang 120 dage). Tallene går samme vej som en Garmin-rapport: dag for dag på Overblik og som ugesnit i
@@ -252,7 +259,7 @@ appen allerede har fra Strava, bliver ikke en dublet: det får bare den puls, ma
 manglede. Indendørs pas (cykling, trappemaskine, MMA, cardio), hvor Garmin skriver bevægelsestid 0, tæller med deres
 samlede tid. Stigning læses fra "Total Ascent" (også "1,091"), og løbebåndsture markeres som løbebånd.
 
-Pulszoner-kortet under Mere viser den højeste puls, målt på et løb det seneste år. Én enlig top, mere end 4 slag over
+Pulszoner-kortet under Indstillinger viser den højeste puls, målt på et løb det seneste år. Én enlig top, mere end 4 slag over
 den næste, springes over som fejlmåling. Er den målte højere end makspulsen i brug, kan du bruge den med ét tryk.
 Overblik viser "Pulszoner pr. uge": løbeminutter pr. uge efter hvert løbs gennemsnitspuls, rolig under 70 %,
 Z3 70–80 %, Z4–Z5 derover, og andelen roligt de sidste 4 uger mod målet på cirka 80 %. Garmins eksport har
@@ -269,15 +276,15 @@ Kosten følger dagen: "I dag" viser kcal, protein, kulhydrat og fedt for dagens 
 tur, styrke, hvile) og fire måltidsforslag, der passer til din kost og dine intolerancer. Forslagene skifter fra dag til
 dag ("Andre forslag" giver nye), måltidet før og efter dagens pas er markeret, lange ture får en linje om mad og drikke
 undervejs, hvert måltid viser sin proteinmængde, og en linje nævner sæsonens grønt. Vægttab er max 0,5 kg/uge og
-aldrig under 1,15 × hvilestofskiftet. Hele ugens tal står under Mere → Kost, programmet under Mere → Styrke, og
+aldrig under 1,15 × hvilestofskiftet. Hele ugens tal står under Indstillinger → Kost, programmet under Indstillinger → Styrke, og
 AI-træneren kender både kropsmål, styrkepas og dagens kosttal.
 
-Trænerplan eller beregnet plan: er trænerens uger slået til (Mere → Start), viser appen dem som de er med faste datoer,
+Trænerplan eller beregnet plan: er trænerens uger slået til (Indstillinger → Start), viser appen dem som de er med faste datoer,
 og "I dag" og "Plan" skriver "· trænerplan". Spørgeskemaet og et anvendt AI-forslag slår trænerplanen fra og bygger i
 stedet en plan fra din startdato. Sker det for trænerens løb, siger appen det med rødt på "I dag" og "Plan", og ét tryk
 på "Brug trænerplanen" skifter tilbage; i spørgeskemaets sidste trin ligger trænerplanen som første kort.
 
-Under Mere → Data → Hent fra filer kan du vælge alle filerne på én gang, også Garmins rapporter (Rapporter → vælg rapport → 1 år →
+Under Indstillinger → Data → Hent fra filer kan du vælge alle filerne på én gang, også Garmins rapporter (Rapporter → vælg rapport → 1 år →
 Eksportér). Appen forstår daglige, ugentlige og månedlige rækker og lægger tallene i loggen pr. uge:
 
 | Rapport | Bliver til |
@@ -295,7 +302,7 @@ Excel virker også (.xlsx): en Garmin-fil du har åbnet og gemt i Excel, eller d
 gerne Tid og RPE. Hvert ark i arbejdsbogen læses for sig og behandles som en CSV-fil; ark med noter springes over.
 Datoer og tider læses som Excel viser dem. Gamle .xls-filer skal først gemmes som .xlsx.
 
-Har du hentet dine ture fra Garmin eller Strava (Mere → Data → Hent fra filer), kan træneren også forme planen: "Foreslå plan ud fra
+Har du hentet dine ture fra Garmin eller Strava (Indstillinger → Data → Hent fra filer), kan træneren også forme planen: "Foreslå plan ud fra
 mine tal" sender de sidste 12 uger fra uret (km, ture, længste tur, puls, tempo) med, og AI-træneren foreslår top,
 niveau, løbedage, lang tur-dag og base. Appen viser forskellen, bygger selv planen af tallene, og intet ændres,
 før du trykker Anvend.
@@ -321,6 +328,6 @@ Samtalen gemmes kun på enheden. Ikke lægefaglig rådgivning.
 
 `bash scripts/test-all.sh` kører alle tests: røgtest over hele appen (alle faner, dansk og engelsk, 360/390/1280 px),
 ødelagte data, fejlgrænsen, Garmin, FIT og resten. En fejl i én skærm viser et kort med "Prøv igen", aldrig en hvid
-side, og ødelagte data renses ved indlæsning. Mere → Konto → Slet min konto sletter konto, skydata og forbindelser.
+side, og ødelagte data renses ved indlæsning. Indstillinger → Konto → Slet min konto sletter konto, skydata og forbindelser.
 Tjeklisten til Google Play står i `docs/playstore.md`, udkastet til privatlivspolitik i `docs/privacy-draft.md`.
 

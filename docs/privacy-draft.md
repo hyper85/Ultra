@@ -42,6 +42,6 @@ Kun når du trykker på at finde løb nær dig. Positionen bruges i appen og gem
 Ingen reklamer, intet salg af data, ingen sporing på tværs af apps, ingen GPS-spor gemt.
 
 ## Dine rettigheder
-Du kan se og eksportere dine data (Mere → Data → eksport), rette dem i appen og slette dem. **Slet konto:** Mere →
+Du kan se og eksportere dine data (Indstillinger → Data → eksport), rette dem i appen og slette dem. **Slet konto:** Indstillinger →
 Konto → Slet min konto sletter din konto, alt i skyen og forbindelserne til Strava og Garmin. Du kan også skrive til
 [kontakt-e-mail]. Du kan klage til Datatilsynet.

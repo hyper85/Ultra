@@ -7,7 +7,7 @@
 import { openApp, check } from "./seed.mjs";
 import { sickState, applySick, RETURN } from "../src/sick.js";
 const { ok, done } = check();
-const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then(() => page.waitForTimeout(350));
+const tab = (page, i) => page.locator(`[data-tab="${["today", "plan", "overblik", "coach", "more"][i]}"]`).click().then(() => page.waitForTimeout(350));
 {
   const row = { days: [8, 0, 6, 6, 0, 40, 20], longDay: 5, qDay: 2, sun: 20, km: 80, lng: 40, quality: "Tempo" };
   const ill = sickState({ from: "2026-12-17" }, "2026-12-22");

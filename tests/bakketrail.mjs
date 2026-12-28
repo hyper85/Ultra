@@ -5,7 +5,7 @@ const { ok, done } = check();
 const { browser, page, errors } = await openApp({ lang: "da", width: 390 });
 const chips = (await page.locator(".today-head .meta-chip").allInnerTexts()).join(" | ");
 ok(/BakkeTrail om 16 dage/.test(chips), `countdown on 8 Oct: ${chips}`);
-await page.locator("nav.tabbar button").nth(1).click(); await page.waitForTimeout(200);
+await page.locator('[data-tab="plan"]').click(); await page.waitForTimeout(200);
 await page.locator(".wkcard").nth(2).locator(".wkhead").click(); await page.waitForTimeout(200);
 const card = (await page.locator(".wkcard").nth(2).innerText()).replace(/\n/g, " ");
 ok(/★ Eventyrsport BakkeTrail lør/.test(card) && !/BakkeTrail søn/.test(card), `week 9 summary: ${card.slice(0, 120)}`);

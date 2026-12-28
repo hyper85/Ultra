@@ -1,5 +1,5 @@
 import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
-import { ymd, parseLocal, addDays, mondayOf, parseFile, weeklyTotals, weekEffort, kind, mergeActivities, dedupeStore, manualActivity, isWellnessCSV, isReportCSV, wellnessFromCSV, mergeWellnessDays, restingHRSeries, daysToWellnessCSV, wellnessIntoLog, readExcel, decodeText, activitiesFromCSV, XTYPES, xLabel, activityFromStrava, withIncline } from "./import.js";
+import { actLabel, ymd, parseLocal, addDays, mondayOf, parseFile, weeklyTotals, weekEffort, kind, mergeActivities, dedupeStore, manualActivity, isWellnessCSV, isReportCSV, wellnessFromCSV, mergeWellnessDays, restingHRSeries, daysToWellnessCSV, wellnessIntoLog, readExcel, decodeText, activitiesFromCSV, XTYPES, xLabel, activityFromStrava, withIncline } from "./import.js";
 import { emptyPending, hasPending, changedKeys, changedLogFields, addPending, mergeSync } from "./merge.js";
 import { supabase, syncEnabled, sendLoginLink, signOut, pullRemote, pullRemoteMeta, pushRemote, verifyCode, inviteFriend, stravaConnectURL, stravaExchange, stravaStatus, stravaSync, stravaDisconnect, STRAVA_STATE_KEY, garminStatus, garminConnect, garminSync, garminDisconnect, deleteMyAccount } from "./sync.js";
 import { MODES, INJURY, AREAS, DIETS, INTOL } from "./options.js";
@@ -9,10 +9,15 @@ import { cleanActs, cleanLog, cleanProfile } from "./sanitize.js";
 const Onboarding = lazy(() => import("./Onboarding.jsx"));
 const RaceDay = lazy(() => import("./RaceDay.jsx"));
 const Dashboard = lazy(() => import("./Dashboard.jsx"));
+const loadTrain = () => import("./Train.jsx");
+const Train = lazy(loadTrain);
+import Icon from "./icons.jsx";
+import { cleanSession, weeklyMinutes } from "./workouts.js";
+import { GROUPS } from "./sports.js";
 import { BODY, GEAR, buildStrength, DAILY_ANKLE, gearLabel, pickLiftDays } from "./strength.js";
 import { bmrOf, dayTargets, dayTypeOf, mealIdeas } from "./nutrition.js";
-import { StrengthSession, NutritionCard } from "./Strength.jsx";
-import { addLift, foldAlias } from "./lifts.js";
+import { StrengthSession, NutritionCard, fmtKg } from "./Strength.jsx";
+import { addLift, foldAlias, liftInfo } from "./lifts.js";
 import { addRemoved, dropRemoved } from "./removed.js";
 import { timeoutSignal } from "./net.js";
 import { readinessFor } from "./readiness.js";
@@ -215,7 +220,7 @@ export function buildPlan(p, { easyPaceMinKm } = {}) {
       km = Math.round(b0 + (b1 - b0) * ((j - 1) / Math.max(1, build - 1)));
       if (j % 4 === 0 && j !== build) { deload = true; km = Math.round(km * 0.72); }
       quality = sore && j <= 3 ? ["Rolig tempo 12 min", "Rolig tempo 15 min", "Stigninger 6×20 s"][j - 1] : ["8×2 min tærskel", "20 min tempo", "Bakker 6×90 s", "5×3 min tærskel", "25 min tempo"][j % 5];
-      focus = sore && j <= 3 ? "Øm: RPE under 6, ingen bakker. Bliver det værre, skift til 'Skadet' under Mere." : deload ? "Nedtrapningsuge. Lad tilpasningen sætte sig." : "Stak aerob volumen. Lang tur på trail med 40–60 g kulhydrat/t.";
+      focus = sore && j <= 3 ? "Øm: RPE under 6, ingen bakker. Bliver det værre, skift til 'Skadet' under Indstillinger." : deload ? "Nedtrapningsuge. Lad tilpasningen sætte sig." : "Stak aerob volumen. Lang tur på trail med 40–60 g kulhydrat/t.";
     } else if (i <= weeks - taper) {
       phase = "Ultra-prep"; // shown as "Løbsspecifik" for races under 42 km (phaseLabel below)
       const j = i - rebuild - build;
@@ -343,8 +348,12 @@ export default function App() {
   const [importing, setImporting] = useState(false);
   const [view, setView] = useState(() => { try { return sessionStorage.getItem("ultraplan-view") || "today"; } catch { return "today"; } }); // kept per tab, so a language switch (which remounts the app) lands where you were
   useEffect(() => { try { sessionStorage.setItem("ultraplan-view", view); } catch { /* ignore */ } }, [view]);
+  // The free session being logged (Træning): kept on the device, so it survives a reload, a phone lock and the gym's poor net.
+  const [ses, setSesRaw] = useState(() => { try { return cleanSession(JSON.parse(localStorage.getItem("ultraplan-session") || "null")); } catch { return null; } });
+  const setSes = (v) => { setSesRaw(v); try { if (v) localStorage.setItem("ultraplan-session", JSON.stringify(v)); else localStorage.removeItem("ultraplan-session"); } catch { /* private mode: only in memory */ } };
+  useEffect(() => { const id = setTimeout(() => loadTrain().catch(() => {}), 3000); return () => clearTimeout(id); }, []); // so Træning opens without a connection
   const [openMore, setOpenMore] = useState(null); // which "Mere" section to open when arriving from another screen (strava | files | strength)
-  // Arriving under Mere with a section to open (Strava return, deep links): scroll that section to the top.
+  // Arriving under Indstillinger with a section to open (Strava return, deep links): scroll that section to the top.
   useEffect(() => { if (view === "more" && openMore) requestAnimationFrame(() => document.getElementById(openMore)?.scrollIntoView({ block: "start" })); }, [view, openMore]);
   const [ready, setReady] = useState(false);
   const fileRef = useRef(null);
@@ -625,9 +634,9 @@ export default function App() {
   // sharing a phone never see or upload each other's data.
   const clearLocal = () => {
     setPRaw(DEFAULT); setLog({}); setActs({}); metaRef.current = { updatedAt: 0 }; pendingRef.current = emptyPending(); remoteAtRef.current = 0;
-    for (const k of ["ultraplan-profile", "ultraplan-log", "ultraplan-activities", "ultraplan-meta", "ultraplan-owner", "ultraplan-pending", "ultraplan-remote-at"]) { try { localStorage.removeItem(k); } catch { /* ignore */ } }
+    for (const k of ["ultraplan-profile", "ultraplan-log", "ultraplan-activities", "ultraplan-meta", "ultraplan-owner", "ultraplan-pending", "ultraplan-remote-at", "ultraplan-session"]) { try { localStorage.removeItem(k); } catch { /* ignore */ } }
   };
-  // Mere → Nulstil → Slet historik: a fresh start that stays one. Runs, log and the daily resting HR/sleep go (the
+  // Indstillinger → Nulstil → Slet historik: a fresh start that stays one. Runs, log and the daily resting HR/sleep go (the
   // cloud follows through the sync), and p.historyFrom keeps older runs from coming back from Strava, Garmin or files.
   const deleteHistory = () => {
     if (!confirm(t("Slet alle ture, loggen, hvilepuls og søvn? Ældre ture hentes ikke igen. Kan ikke fortrydes."))) return;
@@ -638,7 +647,7 @@ export default function App() {
     setImportMsg({ text: t("Historikken er slettet. Nye ture fra i dag kommer med som normalt.") });
   };
   const logout = async () => { await signOut(); clearLocal(); setSyncMsg(""); setAuthMsg(null); };
-  // Delete the account (Mere → Konto): two taps, then the server deletes connections, synced data and the login, and
+  // Delete the account (Indstillinger → Konto): two taps, then the server deletes connections, synced data and the login, and
   // the device is wiped. Required by app stores; also simply the runner's right.
   const [delAcc, setDelAcc] = useState({ ask: false, busy: false, msg: null });
   const deleteAccount = async () => {
@@ -807,7 +816,7 @@ export default function App() {
   const coachNow = CP.weeks.filter((w) => w.start <= todayKey).length;
   const coachOffer = !plan.coach && coachAvailable && p.raceDate === CP.race.date && todayKey <= CP.race.date ? { now: coachNow, weeks: CP.weeks.length, start: parseLocal(CP.weeks[0].start) } : null;
   const useCoachPlan = () => setP({ ...p, coachMode: true, coachAvailable: true });
-  // Mere → Træningsform. Leaving the coach plan asks first; "Kun styrke" starts with at least 3 strength days.
+  // Indstillinger → Træningsform. Leaving the coach plan asks first; "Kun styrke" starts with at least 3 strength days.
   const chooseMode = (k) => {
     if (plan.coach && !confirm(t("Slå trænerplanen fra og træn med {mode}?", { mode: t(MODES.find(([x]) => x === k)[1]) }))) return;
     setP((prev) => ({ ...prev, mode: k, style: k === "hybrid" ? "hybrid" : "ultra", coachMode: false,
@@ -862,9 +871,9 @@ export default function App() {
         const allSheets = /\.xlsx$|\.xlsm$/i.test(f.name) ? await readExcel(f) : /\.csv$/i.test(f.name) ? [{ name: f.name, text: decodeText(await f.arrayBuffer()) }] : null;
         if (!allSheets) { parsed = parsed.concat(await parseFile(f)); continue; }
         // The coach's program workbook (a Plan tab next to a Tracker tab) is a plan, not a log: nothing from it goes
-        // into the app's log – the Tracker tab least of all. The plan is imported under Mere → Trænerplan.
+        // into the app's log – the Tracker tab least of all. The plan is imported under Indstillinger → Trænerplan.
         const tabName = (sh) => (/\(([^)]*)\)\s*$/.exec(sh.name)?.[1] || sh.name).trim();
-        if (allSheets.length > 1 && allSheets.some((sh) => /^plan$/i.test(tabName(sh))) && allSheets.some((sh) => /tracker/i.test(tabName(sh)))) { errors.push(t("{name} er trænerens program. Planen hentes under Mere → Trænerplan; Tracker-fanen importeres aldrig til loggen.", { name: f.name })); continue; }
+        if (allSheets.length > 1 && allSheets.some((sh) => /^plan$/i.test(tabName(sh))) && allSheets.some((sh) => /tracker/i.test(tabName(sh)))) { errors.push(t("{name} er trænerens program. Planen hentes under Indstillinger → Trænerplan; Tracker-fanen importeres aldrig til loggen.", { name: f.name })); continue; }
         const sheets = allSheets.filter((sh) => !/tracker/i.test(tabName(sh)));
         if (!sheets.length) { errors.push(t("{name}: kun en Tracker-fane, og den importeres ikke. Appen fører sin egen log.", { name: f.name })); continue; }
         // A workbook may carry side sheets (notes, goals); their errors are only shown when no sheet gave anything.
@@ -978,8 +987,8 @@ export default function App() {
   const otherByDay = useMemo(() => { const m = {}; for (const x of Object.values(acts)) { if (counted(x) || !(x.min > 0 || (kind(x.type) === "hike" && x.km > 0))) continue; (m[x.day] ||= []).push(x); } return m; }, [acts, p.includeHikes]); // eslint-disable-line react-hooks/exhaustive-deps
   // One letter for the strip tile (S styrke, G gang, H HIIT, C cykling, A andet – the plan's own "SA"/"SB" style), "+1" when
   // there is more than one session; the full text sits in the tile's title.
-  const otherShort = (list) => { const l = xLabel(list[0].type).charAt(0).toUpperCase(); return list.length > 1 ? `${l}+${list.length - 1}` : l; };
-  const otherText = (list) => (list || []).map((x) => `${xLabel(x.type)}${x.km > 0 ? ` ${x.km} km` : ""}${x.min ? ` ${x.min} min` : ""}`).join(", ");
+  const otherShort = (list) => { const l = actLabel(list[0]).charAt(0).toUpperCase(); return list.length > 1 ? `${l}+${list.length - 1}` : l; };
+  const otherText = (list) => (list || []).map((x) => `${actLabel(x)}${x.km > 0 ? ` ${x.km} km` : ""}${x.min ? ` ${x.min} min` : ""}`).join(", ");
   const dayKmFor = (key) => { const d0 = parseLocal(key); return [0, 1, 2, 3, 4, 5, 6].map((i) => Math.round((actsByDay[ymd(addDays(d0, i))] || []).reduce((s, x) => s + x.km, 0) * 10) / 10); };
   const dayKm = dayKmFor(curBase.key);
   const isEditing = (key, i) => dayEdit?.key === key && dayEdit.i === i;
@@ -1044,7 +1053,7 @@ export default function App() {
         <div className="dayform-head"><b>{DAYS[dayEdit.i]} {fmt(parseLocal(day))}</b> <span className="muted">{planKm != null ? (planKm > 0 ? t("· plan {km} km", { km: planKm }) : liftDays.includes(dayEdit.i) ? t("· plan {name}", { name: liftName(dayEdit.i) }) : t("· plan hvile")) : t("· før planen")}</span></div>
         {[...(actsByDay[day] || []), ...(otherByDay[day] || [])].map((x) => (
           <Fragment key={x.id}>
-          <div className={`dayform-item ${dayEdit.replace === x.id ? "editing" : ""}`}><span>{dayEdit.replace === x.id ? `✎ ${t("rettes")}: ` : "✓ "}{x.km > 0 ? `${actKind(x.type) === "run" ? "" : `${xLabel(x.type)} `}${x.km} km` : xLabel(x.type)}{x.vert > 0 ? ` · ${x.vert} m+${x.incline ? ` (${x.incline} %)` : ""}` : ""}{x.min ? ` · ${x.min} min` : ""}{x.hr ? ` · ${t("puls")} ${x.hr}` : ""}{x.rpe ? ` · RPE ${x.rpe}` : ""} <span className="muted">· {t(x.source)}{x.treadmill && !x.incline && actKind(x.type) === "run" ? ` · ${t("løbebånd")}` : ""}</span></span>
+          <div className={`dayform-item ${dayEdit.replace === x.id ? "editing" : ""}`}><span>{dayEdit.replace === x.id ? `✎ ${t("rettes")}: ` : "✓ "}{x.km > 0 ? `${actKind(x.type) === "run" ? "" : `${actLabel(x)} `}${x.km} km` : actLabel(x)}{x.vert > 0 ? ` · ${x.vert} m+${x.incline ? ` (${x.incline} %)` : ""}` : ""}{x.min ? ` · ${x.min} min` : ""}{x.hr ? ` · ${t("puls")} ${x.hr}` : ""}{x.rpe ? ` · RPE ${x.rpe}` : ""} <span className="muted">· {t(x.source)}{x.treadmill && !x.incline && actKind(x.type) === "run" ? ` · ${t("løbebånd")}` : ""}</span></span>
             <span className="dayform-actions">
               {x.km > 0 && (!(x.vert > 0) || x.incline > 0) && <button type="button" className={`btn ghost ${x.treadmill && !x.incline ? "hint" : ""}`} onClick={() => setIncEdit(incEdit?.id === x.id ? null : { id: x.id, value: x.incline || "" })} title={t("Løbebånd · stigning %")}>{x.incline ? `↗ ${x.incline} %` : t("↗ Stigning")}</button>}
               <button type="button" className="btn ghost" onClick={() => removeActivity(x.id)}>{t("Slet")}</button>
@@ -1357,10 +1366,13 @@ export default function App() {
   }, [plan.coach, CP, p.body, p.gear, cur.phase, cur.deload, cur.isRace, cur.i, cur.longDay, cur.qDay, liftDays.join(), hybrid]); // eslint-disable-line react-hooks/exhaustive-deps
   // Strength for any plan week: the coach's fixed sessions, or the app's program dosed for that week's phase.
   const strengthFor = (r) => (r.key === cur.key ? strengthPlan : plan.coach ? coachOrder(genStrength(r)) : genStrength(r));
+  // Today's strength session from the plan, ready to start under Træning with its sets (the kilos from last time).
+  const plannedFrom = (s) => (s ? { id: `plan-${s.key || s.name}`, plan: true, sport: "strength", name: s.name, ex: s.exercises.map((e) => { const id = e.id || e.name; const m = /(\d+)\s*×\s*(\d+)?/.exec(e.label || ""); const n = Math.min(10, Math.max(1, +e.sets || +m?.[1] || 3)); const reps = String(parseInt(e.reps ?? m?.[2] ?? "", 10) || ""); const kg = liftInfo(foldAlias(p.lifts, id, e.name), id, todayStr); const w = kg.next ?? kg.last?.[1]; return { n: e.name, id, s: Array.from({ length: n }, () => [w ? fmtKg(w) : "", reps]) }; }) } : null);
   const sessionFor = (ti) => { const k = liftDays.indexOf(ti); if (k < 0 || !strengthPlan.sessions.length) return null; return strengthPlan.sessions[k % strengthPlan.sessions.length]; };
+  const plannedLift = sickSt?.phase === "sick" || !liftDays.includes(todayIdx) || todayStr < plan.rows[0].key ? null : plannedFrom(sessionFor(todayIdx));
   // Form against age and sex norms: measured VO2 max from the log when there is one, else estimated from heart rates.
   const latestVo2 = (() => { const keys = Object.keys(log).filter((k) => log[k]?.vo2 > 0).sort(); return keys.length ? +log[keys[keys.length - 1]].vo2 : null; })();
-  // VO2 max typed from the watch (Mere → Dig): kept in this week's log like the value from Garmin's report, so the
+  // VO2 max typed from the watch (Indstillinger → Dig): kept in this week's log like the value from Garmin's report, so the
   // newest number wins wherever it came from. The field keeps its own text while typing ("4" is not a VO2 max yet).
   const [vo2Text, setVo2Text] = useState(null);
   const setVo2 = (raw) => {
@@ -1411,6 +1423,8 @@ export default function App() {
   const liftsDone = mode === "strength" ? [0, 1, 2, 3, 4, 5, 6].reduce((a, i) => a + (otherByDay[ymd(addDays(parseLocal(cur.key), i))] || []).filter((x) => kind(x.type) === "strength").length, 0) : 0;
   // A rolling plan (no race) has no last week: "Uge 4", not "Uge 4 af 16".
   const weekOf = (r, cap = true) => plan.rolling ? t(cap ? "Uge {i}" : "uge {i}", { i: r.i }) : t(cap ? "Uge {i} af {n}" : "uge {i} af {n}", { i: r.i, n: plan.weeks });
+  // The line under the name in the header: the date, and the plan's week while the plan runs.
+  const topDate = (() => { const d = new Date().toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }); const on = todayStr >= plan.rows[0].key && !(p.raceDate && !plan.rolling && todayStr > p.raceDate); return `${d.charAt(0).toUpperCase()}${d.slice(1)}${on ? ` · ${weekOf(curBase, false)}` : ""}`; })();
   const suggested = (() => { const q = []; if (nextEvent && nextEvent.days >= 0 && nextEvent.days <= 7) q.push(t("Hvordan skal jeg gribe {name} an?", { name: nextEvent.name })); if (missedYesterday) q.push(t("Jeg sprang gårsdagens tur over – hvad nu?")); const lastDone = plan.rows.filter((r) => r.key < cur.key).pop(); const a = lastDone ? acwrFor(lastDone.key) : null; if (a && a.v > 1.3) q.push(t("Er min belastning for høj lige nu?")); const daily = restingHRSeries(p.wellness, { days: 28, until: todayStr }); const latest = daily.rows[daily.rows.length - 1]; const hrNow = latest && latest.day >= ymd(addDays(parseLocal(todayStr), -2)) ? latest.hr : log[cur.key]?.hr || (lastDone ? log[lastDone.key]?.hr : null); const normal = restNormal ?? (daily.rows.length >= 7 ? daily.normal : p.restHR); if (normal && hrNow >= normal + 4) q.push(t("Min hvilepuls er høj – skal jeg løbe i dag?")); return [...q, ...(SUGGESTED[plan.coach ? "race" : mode] || SUGGESTED.race).map((x) => t(x))].slice(0, 4); })();
   /* ---- "Send uge til træner": a compact text of one week, copied to the clipboard ---- */
   const num = (x, d = 1) => (x == null || x === "" ? null : Number(x).toLocaleString(locale(), { maximumFractionDigits: d }));
@@ -1421,7 +1435,7 @@ export default function App() {
     const lines = DAYS.map((dn, i) => {
       const day = ymd(addDays(r.wkStart, i)); const ev = r.events?.[i];
       const runs = Object.values(acts).filter((x) => x.day === day && actKind(x.type) === "run").map((x) => [`${t("Løb")} ${num(x.km)} km`, x.hr ? `${t("puls")} ${x.hr}` : null, x.min ? `${fmtPaceMin(x.min / x.km)}/km` : null, x.vert ? `${x.vert} m+` : null, x.rpe ? `RPE ${x.rpe}` : null].filter(Boolean).join(" · "));
-      const other = Object.values(acts).filter((x) => x.day === day && actKind(x.type) !== "run" && (x.min > 0 || x.km > 0)).map((x) => [`${xLabel(x.type)}${x.km > 0 ? ` ${num(x.km)} km` : ""}`, x.min ? `${x.min} min` : null, x.hr ? `${t("puls")} ${x.hr}` : null, x.rpe ? `RPE ${x.rpe}` : null].filter(Boolean).join(" · "));
+      const other = Object.values(acts).filter((x) => x.day === day && actKind(x.type) !== "run" && (x.min > 0 || x.km > 0)).map((x) => [`${actLabel(x)}${x.km > 0 ? ` ${num(x.km)} km` : ""}`, x.min ? `${x.min} min` : null, x.hr ? `${t("puls")} ${x.hr}` : null, x.rpe ? `RPE ${x.rpe}` : null].filter(Boolean).join(" · "));
       const done = [...runs, ...other];
       const planned = ev ? `★ ${ev.name}` : r.days[i] ? `${t("plan")} ${r.days[i]} km` : liftDays.includes(i) ? liftName(i) : t("hvile");
       const future = day > todayStr;
@@ -1494,7 +1508,7 @@ export default function App() {
   const [coachQ, setCoachQ] = useState("");
   const coachQRef = useRef(null); // the composer textarea: grows with the text, shrinks back after a send
   // Body goal, strength and today's nutrition targets, so the coach can answer about lifting and food too.
-  const coachExtra = () => { const ti = (new Date().getDay() + 6) % 7; const v = cur.days[ti] || 0; const dt = dayTypeOf({ km: v, isLong: ti === cur.longDay, isHard: ti === cur.qDay, isRace: cur.isRace && ti === cur.longDay, lift: liftDays.includes(ti) }); const n = nutritionFor(dt); return { form: fitness ? { vo2max: fitness.vo2, målt: fitness.measured, kategori: fitness.category, percentil_for_alder_og_køn: fitness.percentile, fitnessalder: fitness.ageFloor ? "under 25" : fitness.fitnessAge } : null, krop_mål: p.body || "keep", syg: sickSt ? (sickSt.phase === "sick" ? { status: "syg nu", siden: sickSt.from, dag: sickSt.day } : { status: "tilbage efter sygdom", syg_fra: sickSt.from, rask_fra: sickSt.to, dag: sickSt.day, af: sickSt.len }) : null, træningsstil: plan.coach ? "trænerplan" : { race: "løb mod et løb", hybrid: "hybrid (styrke og løb vægtes lige)", strength: "kun styrke (ingen løbeplan)", fitness: "form uden løb (løbende plan, ingen løbsdato)" }[mode], styrke: { pas_pr_uge: liftDays.length, dage: liftDays.map((i) => DAYS[i]), udstyr: gearLabel(p.gear), pas: strengthPlan.sessions.map((x) => `${x.name}: ${x.exercises.map((e) => e.label || e.name).join(", ")}`), ...(p.lifts && Object.keys(p.lifts).length ? { seneste_kg: Object.fromEntries(Object.entries(p.lifts).slice(0, 24).map(([n, rows]) => [n, { kg: rows[rows.length - 1][1], dag: rows[rows.length - 1][0], pas: rows.length }])) } : {}) }, kost_i_dag: { dagtype: n.targets.dayType, kcal: n.targets.kcal, protein_g: n.targets.protein, kulhydrat_g: n.targets.carbs, fedt_g: n.targets.fat } }; };
+  const coachExtra = () => { const ti = (new Date().getDay() + 6) % 7; const v = cur.days[ti] || 0; const dt = dayTypeOf({ km: v, isLong: ti === cur.longDay, isHard: ti === cur.qDay, isRace: cur.isRace && ti === cur.longDay, lift: liftDays.includes(ti) }); const n = nutritionFor(dt); const sport = Object.fromEntries(weeklyMinutes(acts, { today: todayStr, weeks: 4, custom: p.sports }).filter((w) => w.total).map((w) => [w.key, Object.fromEntries(GROUPS.filter(([g]) => w.by[g]).map(([g, l]) => [l.toLowerCase(), w.by[g]]))])); return { minutter_pr_uge_og_sport: sport, form: fitness ? { vo2max: fitness.vo2, målt: fitness.measured, kategori: fitness.category, percentil_for_alder_og_køn: fitness.percentile, fitnessalder: fitness.ageFloor ? "under 25" : fitness.fitnessAge } : null, krop_mål: p.body || "keep", syg: sickSt ? (sickSt.phase === "sick" ? { status: "syg nu", siden: sickSt.from, dag: sickSt.day } : { status: "tilbage efter sygdom", syg_fra: sickSt.from, rask_fra: sickSt.to, dag: sickSt.day, af: sickSt.len }) : null, træningsstil: plan.coach ? "trænerplan" : { race: "løb mod et løb", hybrid: "hybrid (styrke og løb vægtes lige)", strength: "kun styrke (ingen løbeplan)", fitness: "form uden løb (løbende plan, ingen løbsdato)" }[mode], styrke: { pas_pr_uge: liftDays.length, dage: liftDays.map((i) => DAYS[i]), udstyr: gearLabel(p.gear), pas: strengthPlan.sessions.map((x) => `${x.name}: ${x.exercises.map((e) => e.label || e.name).join(", ")}`), ...(p.lifts && Object.keys(p.lifts).length ? { seneste_kg: Object.fromEntries(Object.entries(p.lifts).slice(0, 24).map(([n, rows]) => [n, { kg: rows[rows.length - 1][1], dag: rows[rows.length - 1][0], pas: rows.length }])) } : {}) }, kost_i_dag: { dagtype: n.targets.dayType, kcal: n.targets.kcal, protein_g: n.targets.protein, kulhydrat_g: n.targets.carbs, fedt_g: n.targets.fat } }; };
   const [coachBusy, setCoachBusy] = useState(false);
   const [coachErr, setCoachErr] = useState(null);
   // Ugens gennemgang: the AI coach's review of the last full week, kept per week on this device (like the chat).
@@ -1589,7 +1603,7 @@ export default function App() {
   if (!p.onboarded) return <ErrorBoundary area="onboarding"><Suspense fallback={null}><Onboarding initial={p} rerun={!!p.rerun} DAYS={DAYS} AVAIL={AVAIL_T} LEVELS={LEVELS_T} buildPlan={buildPlan}
     onDone={(final) => { const { rerun, ...rest } = final; setP({ ...rest, onboarded: true, v: PROFILE_VERSION }); window.scrollTo(0, 0); }} /></Suspense></ErrorBoundary>;
 
-  // Fremskridt → Log: the week table alone, newest first; pre-plan weeks behind a button below it.
+  // Fremgang → Log: the week table alone, newest first; pre-plan weeks behind a button below it.
   const renderLog = () => (
   <div className="panel scroll" id="log">
     <table>
@@ -1635,7 +1649,7 @@ export default function App() {
     <p className="foot">{t("⌚ = fra uret · ~ = estimat · kommende uger står under Plan.")}</p>
   </div>
   );
-  // Fremskridt with no data yet: get data in (Strava or files) or log on I dag. Shown under the segment on both views.
+  // Fremgang with no data yet: get data in (Strava or files) or log on I dag. Shown under the segment on both views.
   const emptyCard = nActs === 0 && !Object.values(log).some((l) => l?.km) ? (
     <div className="empty">
       <b>{t("Ingen ture endnu")}</b>
@@ -1646,7 +1660,7 @@ export default function App() {
       </div>
     </div>
   ) : null;
-  // Data sources under Mere → Data: Strava and file import, closed accordions opened by setOpenMore().
+  // Data sources under Indstillinger → Data: Strava and file import, closed accordions opened by setOpenMore().
   const renderSources = () => (
     <>
       <details className="panel acc" id="strava" open={openMore === "strava"}>
@@ -1771,20 +1785,16 @@ export default function App() {
     <>
       <header className="topbar">
         <div className="topbar-inner">
-          <button type="button" className="brand" onClick={() => { setView("today"); setOpenMore(null); window.scrollTo(0, 0); }} aria-label={t("Til forsiden")}>Ultraplan</button>
-          {hasRace && <button type="button" className="topbar-race" onClick={goRaceDay} title={`${t("Løbsdag")} · ${t("løbsplan, pacing og pakkeliste")}${p.raceName ? ` · ${p.raceName}` : ""}`}>{p.raceDate && ymd(new Date()) === p.raceDate ? <><b>★</b> <span className="phone-only">{t("Løbsdag")}</span><span className="hide-phone">{t("Løbsdag: {race}", { race: p.raceName || t("løbet") })}</span></> : <><b>{daysToRace}</b> <span className="phone-only">{tn(daysToRace, "dag", "dage")}</span><span className="hide-phone">{tn(daysToRace, "dag til {race}", "dage til {race}", { race: p.raceName || t("løbet") })}</span></>}</button>}
+          <button type="button" className="brand" onClick={() => { setView("today"); setOpenMore(null); window.scrollTo(0, 0); }} aria-label={t("Til forsiden")}>Ultraplan<small aria-hidden="true">{topDate}</small></button>
+          <div className="topbar-right">
+            {hasRace && <button type="button" className="topbar-race" onClick={goRaceDay} title={`${t("Løbsdag")} · ${t("løbsplan, pacing og pakkeliste")}${p.raceName ? ` · ${p.raceName}` : ""}`}>{p.raceDate && ymd(new Date()) === p.raceDate ? <><b>★</b> <span className="phone-only">{t("Løbsdag")}</span><span className="hide-phone">{t("Løbsdag: {race}", { race: p.raceName || t("løbet") })}</span></> : <><b>{daysToRace}</b> <span className="phone-only">{tn(daysToRace, "dag", "dage")}</span><span className="hide-phone">{tn(daysToRace, "dag til {race}", "dage til {race}", { race: p.raceName || t("løbet") })}</span></>}</button>}
+            <button type="button" className={`icon-btn ${view === "more" ? "on" : ""}`} data-tab="more" onClick={() => { setView("more"); setOpenMore(null); window.scrollTo({ top: 0 }); }} aria-label={t("Indstillinger")} aria-current={view === "more" ? "page" : undefined}><Icon name="tune" size={22} /></button>
+          </div>
         </div>
       </header>
       <nav className="tabbar" aria-label={t("Hovedmenu")}>
-        {[
-          ["today", "I dag", <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>],
-          ["plan", "Plan", <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>],
-          ["overblik", "Fremskridt", <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>],
-          ["coach", "Træner", <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9h8M8 12h5" opacity=".6" /></svg>],
-          ["more", "Mere", <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none" /><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none" /><circle cx="10" cy="17" r="2" fill="currentColor" stroke="none" /></svg>],
-        ].map(([k, l, ic]) => (
-          <button key={k} className={view === k || (k === "overblik" && view === "log") ? "on" : ""} onClick={() => { setView(k); setOpenMore(null); window.scrollTo({ top: 0 }); }} aria-current={view === k || (k === "overblik" && view === "log") ? "page" : undefined}><span className="ic" aria-hidden="true">{ic}</span>{t(l)}</button>
-        ))}
+        {[["today", "I dag", "today"], ["plan", "Plan", "plan"], ["train", "Træning", "train"], ["overblik", "Fremgang", "progress"], ["coach", "Træner", "coach"]].map(([k, l, ic]) => { const on = view === k || (k === "overblik" && view === "log"); return (
+          <button key={k} data-tab={k} className={on ? "on" : ""} onClick={() => { setView(k); setOpenMore(null); window.scrollTo({ top: 0 }); }} aria-current={on ? "page" : undefined}><span className="ic"><Icon name={on ? `${ic}On` : ic} />{k === "train" && ses && !on && <i className="live" title={t("Pas i gang")} />}</span>{t(l)}</button>); })}
       </nav>
 
       <main key={view === "log" ? "overblik" : view} className="wrap stack view-in" data-view={view}>
@@ -1808,8 +1818,8 @@ export default function App() {
           const otherKm = didOther.reduce((s, a) => s + (a.km || 0), 0);
           // What the big button does next. A session typed by hand can be corrected (the form replaces it); one from the
           // watch cannot, so the button offers to add a session instead. On a run + strength day the missing one leads.
-          const typedMove = [...todayRuns, ...didOther].find((a) => a.source === "Manuel" && actKind(a.type) !== "strength") || null;
-          const typedStrength = didOther.find((a) => a.source === "Manuel" && actKind(a.type) === "strength") || null;
+          const typedMove = [...todayRuns, ...didOther].find((a) => a.source === "Manuel" && !a.sport && actKind(a.type) !== "strength") || null;
+          const typedStrength = didOther.find((a) => a.source === "Manuel" && !a.sport && actKind(a.type) === "strength") || null;
           const moved = ran > 0 || didOther.some((a) => actKind(a.type) !== "strength");
           const runAction = moved ? (typedMove ? { label: typedMove.type === "Walk" ? t("Ret dagens gang") : t("Ret dagens tur"), type: typedMove.type, edit: typedMove.id } : { label: t("Tilføj et pas"), type: null }) : { label: t("Log dagens tur"), type: "Run" };
           const liftAction = didStrength ? (typedStrength ? { label: t("Ret styrken"), type: "Strength", edit: typedStrength.id } : null) : { label: t("Log styrken"), type: "Strength" };
@@ -1851,9 +1861,8 @@ export default function App() {
           return (
             <>
               <div className="today-head">
-                <h1 className="today-date">{dateStr.charAt(0).toUpperCase() + dateStr.slice(1)}</h1>
+                <h1 className="today-date sr-only">{dateStr.charAt(0).toUpperCase() + dateStr.slice(1)}</h1>
                 <div className="meta-chips">
-                  <span className="meta-chip"><i className="phase-dot" style={{ background: PH[cur.phase] }} />{weekOf(cur)} · {t(cur.phaseLabel || cur.phase)}{cur.deload && cur.phase !== "Nedtrapning" ? ` · ${t("let uge")}` : ""}</span>
                   {nextEvent && !(nextEvent.days >= 1 && nextEvent.days <= 3) && <span className="meta-chip event">★ {nextEvent.date === todayStr ? t("{name} i dag", { name: nextEvent.name }) : tn(nextEvent.days, "{name} i morgen", "{name} om {n} dage", { name: nextEvent.name })}</span>}
                 </div>
               </div>
@@ -1862,7 +1871,7 @@ export default function App() {
                 const line = (x) => x.k === "hr" ? (x.d > 0 ? t("Hvilepuls {hr} er {d} over din normal ({n})", { hr: x.hr, d: x.d, n: x.normal }) : t("Hvilepuls {hr} mod normal {n}", { hr: x.hr, n: x.normal })) : x.k === "sleep" ? t("Søvn {h} t (under 7 t koster)", { h: dec(x.sleep) }) : x.k === "hrv" ? t("HRV {v} mod normal {n}", { v: Math.round(x.hrv), n: x.hrvNormal }) : t("Belastning, ACWR {v} (over 1,3 koster)", { v: dec(x.acwr.toFixed(2)) });
                 return (
                 <details className={`readiness ${dagsform.level}`} id="readiness">
-                  <summary><span className="rd-score">{dagsform.score}</span><span className="rd-text"><b>{t("Dagsform")} · {dagsform.level === "good" ? t("klar til dagens pas") : dagsform.level === "ok" ? t("hold igen i dag") : t("tag den roligt i dag")}</b><small>{t("Hvilepuls {hr} (normal {n})", { hr: hrP.hr, n: hrP.normal })}{slP ? ` · ${t("søvn {h} t", { h: dec(slP.sleep) })}` : ""}{dagsform.day !== todayStr ? ` · ${t("fra i går")}` : ""}</small></span></summary>
+                  <summary><span className="rd-dial"><svg className="rd-ring" width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24" fill="none" stroke="#2a2b27" strokeWidth="6" /><circle className="v" cx="28" cy="28" r="24" fill="none" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(dagsform.score / 100) * 150.8} 151`} transform="rotate(-90 28 28)" /></svg><span className="rd-score">{dagsform.score}</span></span><span className="rd-text"><b>{t("Dagsform")} · {dagsform.level === "good" ? t("klar til dagens pas") : dagsform.level === "ok" ? t("hold igen i dag") : t("tag den roligt i dag")}</b><small>{t("Hvilepuls {hr} (normal {n})", { hr: hrP.hr, n: hrP.normal })}{slP ? ` · ${t("søvn {h} t", { h: dec(slP.sleep) })}` : ""}{dagsform.day !== todayStr ? ` · ${t("fra i går")}` : ""}</small></span></summary>
                   <ul>{dagsform.parts.map((x) => <li key={x.k}><span>{line(x)}</span><b>{x.pts < 0 ? `−${dec(-x.pts)}` : t("intet fradrag")}</b></li>)}</ul>
                   <p className="muted">{t("100 minus fradrag for høj hvilepuls, kort søvn, lav HRV og høj belastning. Et pejlemærke, ikke en medicinsk måling.")}</p>
                 </details>); })()}
@@ -1923,8 +1932,11 @@ export default function App() {
                       {QUICK_RPE.map(([n, label]) => <button key={n} type="button" className={rpeLift === n ? "on" : ""} aria-pressed={rpeLift === n} onClick={() => setRpeFor(lifts, n)}><b>{n}</b><small>{t(label)}</small></button>)}
                     </div>
                   </div>); })()}
-                <button className={`btn big ${primary.quiet ? "ghost" : ""}`} type="button" onClick={() => openDay(cur.key, ti, primary.type, primary.edit)}>{primary.label}</button>
-                {secondary && <button className="btn ghost" type="button" style={{ marginTop: 8 }} onClick={() => openDay(cur.key, ti, secondary.type, secondary.edit)}>{secondary.label}</button>}
+                <div className="today-actions">
+                  <button className={`btn big ${primary.quiet ? "ghost" : ""}`} type="button" onClick={() => openDay(cur.key, ti, primary.type, primary.edit)}>{primary.label}</button>
+                  {secondary ? <button className="btn ghost" type="button" onClick={() => openDay(cur.key, ti, secondary.type, secondary.edit)}>{secondary.label}</button>
+                    : <button className="btn ghost" type="button" onClick={() => { setView("train"); window.scrollTo(0, 0); }}>{t("Andet pas")}</button>}
+                </div>
                 {sickNow ? <div className="sick-actions"><button className="btn" type="button" onClick={endSick}>{t("Jeg er rask igen")}</button><button className="linkbtn" type="button" onClick={clearSick}>{t("Fortryd")}</button></div>
                   : sickSt?.phase === "return" ? <div className="sick-actions"><button className="linkbtn" type="button" onClick={clearSick}>{t("Afslut den rolige start")}</button></div>
                   : !raceDay && !ev && <div className="sick-actions"><button className="linkbtn" type="button" onClick={startSick}>{t("Syg? Sæt planen på pause")}</button></div>}
@@ -1937,10 +1949,11 @@ export default function App() {
               <div className="today-b">
               <section className="panel week-panel">
                 <div className="panel-head"><h2>{t("Ugen")}</h2>{mode === "strength" ? <span className="panel-num"><b>{liftsDone}</b> / {tn(liftDays.length, "1 styrkepas", "{n} styrkepas")}</span> : <span className="panel-num"><b>{curLog.km || 0}</b> / {cur.km} km{effTag(curLog)}</span>}</div>
+                <span className="meta-chip plain"><i className="phase-dot" style={{ background: PH[cur.phase] }} />{weekOf(cur)} · {t(cur.phaseLabel || cur.phase)}{cur.deload && cur.phase !== "Nedtrapning" ? ` · ${t("let uge")}` : ""}</span>
                 <div className="progress"><span style={{ width: `${pct}%` }} /></div>
                 <div className="thisweek mini">
                   {cur.days.map((w, i) => (
-                    <div key={i} className={`${dayKm[i] > 0 && w > 0 && dayKm[i] >= w * 0.9 ? "done" : dayKm[i] > 0 ? "part" : ""} ${i === ti ? "now" : ""} ${isEditing(cur.key, i) && i !== ti ? "edit" : ""}`} onClick={() => (i === ti ? openDay(cur.key, ti) : openDay(cur.key, i))} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }} role="button" tabIndex={0} title={tapTitle(cur.key, i)}>
+                    <div key={i} className={`k-${cur.events?.[i] ? "race" : i === cur.longDay && w > 0 ? "long" : i === cur.qDay && w > 0 ? "hard" : w > 0 ? "easy" : liftDays.includes(i) ? "lift" : "rest"} ${dayKm[i] > 0 && w > 0 && dayKm[i] >= w * 0.9 ? "done" : dayKm[i] > 0 ? "part" : ""} ${i === ti ? "now" : ""} ${isEditing(cur.key, i) && i !== ti ? "edit" : ""}`} onClick={() => (i === ti ? openDay(cur.key, ti) : openDay(cur.key, i))} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }} role="button" tabIndex={0} title={tapTitle(cur.key, i)}>
                       <small>{DAYS[i]}</small><b>{cur.events?.[i] ? "★" : w || (liftDays.includes(i) ? (plan.coach ? liftShort(i) : "S") : "–")}</b>{(() => { const other = (otherByDay[ymd(addDays(parseLocal(cur.key), i))] || []).length > 0; return dayKm[i] > 0 ? <small className="ran">{dayKm[i]}{other ? " ✓" : ""}</small> : other ? <small className="ran">✓</small> : null; })()}
                     </div>
                   ))}
@@ -2031,7 +2044,7 @@ export default function App() {
 
         {view === "more" && (
         <aside className="stack">
-          <h1 className="screen-title">{t("Mere")}</h1>
+          <h1 className="screen-title">{t("Indstillinger")}</h1>
           {syncEnabled && (
             <details className="panel acc" id="konto" open={openMore === "konto" || (syncEnabled && !user)}>
               <summary><h2>{t("Konto")}</h2>{user ? <span className="acc-sum">{user.email}</span> : null}<span className="chev" aria-hidden="true">›</span></summary>
@@ -2221,9 +2234,11 @@ export default function App() {
         </aside>
         )}
 
+        {view === "train" && <ErrorBoundary area="train"><Suspense fallback={null}><Train acts={acts} p={p} today={todayStr} ses={ses} setSes={setSes} planned={plannedLift} setProfile={setP}
+          onSaveAct={(act, was) => { const base = was ? Object.fromEntries(Object.entries(acts).filter(([id]) => id !== was)) : acts; const { next } = mergeActivities(base, [act]); saveActs(next); applyActivities(next, p.includeHikes); }} onRemoveAct={removeActivity} /></Suspense></ErrorBoundary>}
         {(view === "overblik" || view === "log") && (
           <section className="stack dash">
-            <h1 className="screen-title" style={{ margin: 0 }}>{t("Fremskridt")}</h1>
+            <h1 className="screen-title" style={{ margin: 0 }}>{t("Fremgang")}</h1>
             <div className="seg" role="tablist">{[["overblik", "Overblik"], ["log", "Log"]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={view === k} className={view === k ? "on" : ""} onClick={() => { setView(k); window.scrollTo(0, 0); }}>{t(l)}</button>)}</div>
             {emptyCard}
             {view === "log" ? renderLog() : <ErrorBoundary area="overblik"><Suspense fallback={null}><Dashboard hasRace={hasRace} strengthWeek={mode === "strength" ? { done: liftsDone, n: liftDays.length } : null} plan={plan} cur={cur} log={log} acts={acts} p={p} acwrFor={acwrFor} insights={insights} liftDays={liftDays} todayKey={todayKey} includeHikes={!!p.includeHikes} fitness={fitness} onRaceDay={goRaceDay} maxHR={maxHR} /></Suspense></ErrorBoundary>}

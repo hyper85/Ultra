@@ -1,7 +1,7 @@
 /* English for the coach-plan features: plan import, events, recovery weeks, coach advice, send week to coach,
    aerobic efficiency and the lap plan. Keys are the Danish strings exactly as written in the code. */
 export default {
-  // plan import (Mere → Trænerplan)
+  // plan import (Indstillinger → Trænerplan)
   "Planen er opdateret fra {file}: {w} uger, {e} events{v}. Loggen er ikke rørt.": "The plan was updated from {file}: {w} weeks, {e} events{v}. Your log was not touched.",
   "Gå tilbage til den indbyggede trænerplan? Loggen bliver stående.": "Go back to the built-in coach plan? Your log stays as it is.",
   "Den indbyggede plan bruges igen. Loggen er ikke rørt.": "The built-in plan is used again. Your log was not touched.",
@@ -17,7 +17,7 @@ export default {
   "Uge {n} har ikke 7 dage.": "Week {n} does not have 7 days.",
   "{name}: ikke gyldig JSON.": "{name}: not valid JSON.",
   "{name}: vælg en coach-plan.json eller en Excel-fil (.xlsx).": "{name}: choose a coach-plan.json or an Excel file (.xlsx).",
-  "{name} er trænerens program. Planen hentes under Mere → Trænerplan; Tracker-fanen importeres aldrig til loggen.": "{name} is the coach's program. Import the plan under More → Coach plan; the Tracker tab is never imported into the log.",
+  "{name} er trænerens program. Planen hentes under Indstillinger → Trænerplan; Tracker-fanen importeres aldrig til loggen.": "{name} is the coach's program. Import the plan under Settings → Coach plan; the Tracker tab is never imported into the log.",
   "{name}: kun en Tracker-fane, og den importeres ikke. Appen fører sin egen log.": "{name}: only a Tracker tab, and it is not imported. The app keeps its own log.",
   // events and recovery
   "start {time}": "start {time}",

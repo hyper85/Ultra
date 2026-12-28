@@ -1,5 +1,5 @@
 /* Accessibility basics found by an axe-core run: every chart has a name, the questionnaire is the page's main region
-   with a real progress bar, and the version line under Mere is readable (contrast ≥ 4.5:1). node tests/a11y.mjs */
+   with a real progress bar, and the version line under Indstillinger is readable (contrast ≥ 4.5:1). node tests/a11y.mjs */
 import { openApp, fresh, check } from "./seed.mjs";
 const { ok, done } = check();
 const contrast = () => {
@@ -10,13 +10,13 @@ const contrast = () => {
 };
 {
   const { browser, page, errors } = await openApp({ lang: "da", patch: { wellness: Object.fromEntries(Array.from({ length: 10 }, (_, k) => [`2026-09-${String(20 + k).padStart(2, "0")}`, { hr: 50, sleep: 7 }])) } });
-  await page.locator("nav.tabbar button").nth(2).click(); await page.waitForTimeout(500);
+  await page.locator('[data-tab="overblik"]').click(); await page.waitForTimeout(500);
   const unnamed = await page.evaluate(() => [...document.querySelectorAll("svg[role=img]")].filter((s) => !(s.getAttribute("aria-label") || s.querySelector("title"))).length);
   const n = await page.locator("svg[role=img]").count();
   ok(n >= 3 && unnamed === 0, `every chart has a name (${n} charts)`);
-  await page.locator("nav.tabbar button").nth(4).click(); await page.waitForTimeout(400);
+  await page.locator('[data-tab="more"]').click(); await page.waitForTimeout(400);
   const ratio = await page.locator("main p.foot span").last().evaluate((el, f) => new Function(`return (${f})()`)()(el), contrast.toString());
-  ok(ratio >= 4.5, `the version line under Mere has contrast ${ratio.toFixed(2)}:1`);
+  ok(ratio >= 4.5, `the version line under Indstillinger has contrast ${ratio.toFixed(2)}:1`);
   ok(errors.length === 0, `no errors ${errors.join(";")}`);
   await browser.close();
 }

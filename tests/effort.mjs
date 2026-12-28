@@ -6,7 +6,7 @@
 import { openApp, check, mk } from "./seed.mjs";
 import { kmEffort, weekEffort, weeklyTotals } from "../src/import.js";
 const { ok, done } = check();
-const tab = (page, i) => page.locator("nav.tabbar button").nth(i).click().then(() => page.waitForTimeout(300));
+const tab = (page, i) => page.locator(`[data-tab="${["today", "plan", "overblik", "coach", "more"][i]}"]`).click().then(() => page.waitForTimeout(300));
 const body = async (page) => (await page.locator("main").innerText()).replace(/\s+/g, " ");
 {
   const run = (day, km, vert, type = "Run") => ({ ...mk(day, km, Math.round(km * 7), type), vert });
@@ -29,7 +29,7 @@ const body = async (page) => (await page.locator("main").innerText()).replace(/\
   await tab(a.page, 1); x = await body(a.page);
   ok(/20[.,]7 \/ 25 km 28 km-effort/.test(x), "Plan: the week card shows it too");
   await tab(a.page, 2); await a.page.locator("#records").waitFor({ timeout: 5000 }).catch(() => {}); x = await body(a.page);
-  ok(/Denne uge 20[.,]7 \/ 25 km 28 km-effort · 83 % af planen/.test(x) && /Snit sidste 4 uger 22 km\/uge 25 km-effort\/uge · 4 uger med data/.test(x), `Fremskridt: Denne uge and Snit sidste 4 uger (${(x.match(/Denne uge.{0,150}/) || [""])[0]})`);
+  ok(/Denne uge 20[.,]7 \/ 25 km 28 km-effort · 83 % af planen/.test(x) && /Snit sidste 4 uger 22 km\/uge 25 km-effort\/uge · 4 uger med data/.test(x), `Fremgang: Denne uge and Snit sidste 4 uger (${(x.match(/Denne uge.{0,150}/) || [""])[0]})`);
   await a.page.getByRole("tab", { name: "Log", exact: true }).click(); await a.page.waitForTimeout(300);
   const rows = await a.page.locator("#log tbody tr:not(.dayrow)").allInnerTexts();
   const row = (n) => (rows.find((r) => new RegExp(`^\\s*▸?\\s*${n}\\b`).test(r.replace(/\s+/g, " ").trim())) || "").replace(/\s+/g, " ");

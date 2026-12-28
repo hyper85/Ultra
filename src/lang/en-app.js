@@ -99,7 +99,7 @@ export default {
   "Skadesfase{area}: stop ved smerte, der ændrer skridtet. Fod- og hoftestyrke 3×/uge.": "Injury phase{area}: stop at any pain that changes your stride. Foot and hip strength 3×/week.",
   "Returuge. Alt roligt, blødt underlag, ankelarbejde dagligt.": "Return week. Everything easy, soft ground, ankle work daily.",
   "Rolig genopbygning. Ingen smerte, der ændrer skridtet.": "Gentle rebuild. No pain that changes your stride.",
-  "Øm: RPE under 6, ingen bakker. Bliver det værre, skift til 'Skadet' under Mere.": "Sore: RPE under 6, no hills. If it gets worse, switch to 'Injured' under More.",
+  "Øm: RPE under 6, ingen bakker. Bliver det værre, skift til 'Skadet' under Indstillinger.": "Sore: RPE under 6, no hills. If it gets worse, switch to 'Injured' under Settings.",
   "Nedtrapningsuge. Lad tilpasningen sætte sig.": "Easy week. Let the adaptation settle.",
   "Stak aerob volumen. Lang tur på trail med 40–60 g kulhydrat/t.": "Stack aerobic volume. Long run on trail with 40–60 g carbohydrate/h.",
   "Nedtrapningsuge før de store weekender.": "Easy week before the big weekends.",
@@ -244,7 +244,7 @@ export default {
   "Plan": "Plan",
   "Log": "Log",
   "Træner": "Coach",
-  "Mere": "More",
+ 
 
   // ---- Today
   "Løbsdag": "Race day",
@@ -516,7 +516,7 @@ export default {
   "Vis 1 tidligere uge": "Show 1 earlier week",
   "Vis {n} tidligere uger": "Show {n} earlier weeks",
   "Send til træner": "Send to coach",
-  "Fremskridt": "Progress",
+ 
   "Føltes som RPE {n}": "Felt like RPE {n}",
   "Hvor hård føltes turen?": "How hard did the run feel?",
   "Let": "Easy",
@@ -587,7 +587,7 @@ export default {
   "2 styrkepas, vægten stabil.": "2 strength sessions, weight steady.",
   "Sæt mindst én dag til \"Lang\" – det er dagen til den lange tur.": "Set at least one day to \"Long\" – that is the day for the long run.",
   "Vælg den plan, du kan holde i {n} uger.": "Pick the plan you can keep up for {n} weeks.",
-  "Kost og styrke følger med: dagens tal på I dag, alt under Mere.": "Nutrition and strength come with it: today's numbers on Today, everything under More.",
+  "Kost og styrke følger med: dagens tal på I dag, alt under Indstillinger.": "Nutrition and strength come with it: today's numbers on Today, everything under Settings.",
   // round 4
   "kl. {time}": "at {time}",
   "Ca. {time} undervejs: {g} g kulhydrat i timen, ca. {gels} geler i alt, {ml} l at drikke.": "About {time} out there: {g} g of carbohydrate an hour, about {gels} gels in all, {ml} l to drink.",
@@ -659,7 +659,7 @@ export default {
   "Belastningen steg for hurtigt – ugen her tages ned.": "The load rose too fast – this week is taken down.",
   "Serveren svarede ikke som forventet. Prøv igen om lidt.": "The server did not answer as expected. Try again in a moment.",
   "AI-træneren svarede ikke som forventet. Prøv igen om lidt.": "The AI coach did not answer as expected. Try again in a moment.",
-  "Log ind under Mere → Konto for at bruge AI-træneren.": "Log in under More → Account to use the AI coach.",
+  "Log ind under Indstillinger → Konto for at bruge AI-træneren.": "Log in under Settings → Account to use the AI coach.",
   "Nyere data fra en anden enhed er hentet og flettet med dine ændringer {time}.": "Newer data from another device was fetched and merged with your changes {time}.",
   "Slå trænerplanen fra og træn med {mode}?": "Turn the coach plan off and train with {mode}?",
   "Træningsform": "Training mode",
@@ -671,7 +671,7 @@ export default {
   "1 styrkepas": "1 strength session",
   "{n} styrkepas": "{n} strength sessions",
   "Hvad vil du træne?": "What do you want to train?",
-  "Du kan skifte når som helst under Mere → Træningsform.": "You can switch at any time under More → Training mode.",
+  "Du kan skifte når som helst under Indstillinger → Træningsform.": "You can switch at any time under Settings → Training mode.",
   "Har du et løb i kalenderen? Så bygger planen frem mod det. Ellers spring over, så kører planen i 4-ugers blokke.": "Do you have a race in the calendar? Then the plan builds toward it. Otherwise skip this, and the plan runs in 4-week blocks.",
   "Styrke er planen. Løb og cardio kan du logge som ekstra.": "Strength is the plan. Runs and cardio can be logged as extra.",
   "En løbende plan i 4-ugers blokke: tre uger op, en let. Vælg den, du kan holde.": "A rolling plan in 4-week blocks: three weeks up, one easy. Choose the one you can keep.",
@@ -746,8 +746,8 @@ export default {
   "Det kan du løbe": "What you can run",
   "Halvmaraton": "Half marathon",
   "Maraton": "Marathon",
-  "Styrke, kg": "Strength, kg",
-  "første → seneste": "first → latest",
+ 
+ 
   "1 tur": "1 run",
   "{n} pas": "{n} sessions",
   "Kg i {name}": "Kg in {name}",
