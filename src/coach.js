@@ -43,6 +43,22 @@ export async function proposePlan({ context }) {
   return data;
 }
 
+/* Ask for today's strength session (mode "workout"). `context` is the day's numbers and the frame the answer must keep to;
+   the answer is raw: suggest.js fits it to the frame before anything is shown. */
+export async function proposeWorkout({ context, wish }) {
+  let r;
+  try {
+    r = await fetch("/api/coach", { method: "POST", headers: { "Content-Type": "application/json", ...(await authHeader()) }, body: JSON.stringify({ mode: "workout", question: wish || "Foreslå dagens styrkepas", context, lang: getLang() }), signal: timeoutSignal() });
+  } catch { throw new CoachError(t("Kunne ikke kontakte AI-træneren. Tjek din internetforbindelse.")); }
+  let data = null;
+  try { data = await r.json(); } catch { /* not json */ }
+  if (r.status === 404) throw new CoachError(t("AI-træneren findes kun i den udgave, der kører på Vercel."), true);
+  if (r.status === 401) throw loginError(data);
+  if (!r.ok) throw new CoachError(data?.error || t("AI-træneren svarede ikke ({status}).", { status: r.status }), r.status === 503);
+  if (!data?.workout) throw new CoachError(t("Træneren gav ikke et brugbart forslag. Prøv igen."));
+  return data.workout;
+}
+
 // Danish; the screen renders each with t().
 // One list per training mode, so a strength-only user is not asked about the long run.
 export const SUGGESTED = {

@@ -1,5 +1,6 @@
 /* Stick-figure pictograms for the strength exercises, one per movement pattern. Inline SVG, so they work
    offline and weigh nothing. Drawn in a 64×64 box with round strokes; colour follows the text. */
+import { patternByName } from "./strength.js";
 
 const P = {
   // legs bent, arms forward
@@ -30,28 +31,8 @@ const P = {
   ankle: ["M32 10a4 4 0 1 0 0.1 0", "M32 15 L32 34", "M32 34 L32 54", "M32 34 L24 42 L28 50", "M32 19 L20 22", "M32 19 L44 22", "M22 56 H42"],
 };
 
-// Match an exercise (by pattern key, or by name when the key is missing) to its figure.
-const byName = (name = "") => {
-  const n = name.toLowerCase();
-  if (/copenhagen/.test(n)) return "hip";
-  if (/lægløft|calf/.test(n)) return "calf";
-  if (/udfald|split|bulgarian|lunge|step-up|stol på ét ben|pistol/.test(n)) return "single";
-  if (/squat/.test(n)) return "squat";
-  if (/dødløft|hoftehæv|nordic|rdl|deadlift|hip thrust|bridge|swing|superman|rygløft|rygstræk|back extension|good morning|bird dog/.test(n)) return "hinge";
-  if (/clamshell|monster|benløft|abduktion|abduction/.test(n)) return "hip";
-  if (/armbøj|gulvpres|bænkpres|push-up|bench|floor press/.test(n)) return "push";
-  if (/roning|pull-up|pulldown|row/.test(n)) return "pull";
-  if (/pike|skulderpres|oh press|overhead|^press/.test(n)) return "press";
-  if (/planke|pallof|plank|dead bug|hollow|ab wheel|udrulning/.test(n)) return "core";
-  if (/bæring|carry/.test(n)) return "carry";
-  if (/curl|dips|pushdown/.test(n)) return "curl";
-  if (/hop|jump/.test(n)) return "hop";
-  if (/balance|fodled|inversion|eversion/.test(n)) return "ankle";
-  return "squat";
-};
-
 export default function Figure({ pattern, name, size = 56, className = "" }) {
-  const key = P[pattern] ? pattern : byName(name);
+  const key = P[pattern] ? pattern : patternByName(name) || "squat";
   return (
     <svg className={`figure ${className}`} width={size} height={size} viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {P[key].map((d, i) => <path key={i} d={d} />)}

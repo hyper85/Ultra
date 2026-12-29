@@ -251,3 +251,33 @@ function buildHybrid({ body, gear, phase, deload, isRace, count, week, guard }) 
     return { key, kind, legs: s.legs, name: sessionName(key), focus: t(s.focus), exercises, minutes: 15 + 7 * exercises.length, rest }; });
   return { sessions, daily, note: t(note), rotates: true, hybrid: true };
 }
+
+/* ---- the free strength session (suggest.js) ---- */
+// The movement pattern of an exercise by its name (Danish or English), null when it says nothing.
+export const patternByName = (name = "") => {
+  const n = name.toLowerCase();
+  if (/copenhagen/.test(n)) return "hip";
+  if (/lægløft|calf/.test(n)) return "calf";
+  if (/udfald|split|bulgarian|lunge|step-up|stol på ét ben|pistol/.test(n)) return "single";
+  if (/squat/.test(n)) return "squat";
+  if (/dødløft|hoftehæv|nordic|rdl|deadlift|hip thrust|bridge|swing|superman|rygløft|rygstræk|back extension|good morning|bird dog/.test(n)) return "hinge";
+  if (/clamshell|monster|benløft|abduktion|abduction/.test(n)) return "hip";
+  if (/armbøj|gulvpres|bænkpres|push-up|bench|floor press/.test(n)) return "push";
+  if (/roning|pull-up|pulldown|row/.test(n)) return "pull";
+  if (/pike|skulderpres|oh press|overhead|^press/.test(n)) return "press";
+  if (/planke|pallof|plank|dead bug|hollow|ab wheel|udrulning/.test(n)) return "core";
+  if (/bæring|carry/.test(n)) return "carry";
+  if (/curl|dips|pushdown/.test(n)) return "curl";
+  if (/hop|jump/.test(n)) return "hop";
+  if (/balance|fodled|inversion|eversion/.test(n)) return "ankle";
+  return null;
+};
+const PATTERN = new Map(Object.entries(EX).flatMap(([k, g]) => Object.values(g).flat().map((e) => [e.name, k])));
+export const patternOf = (name) => PATTERN.get(name) || patternByName(name);
+// Every variant of a movement for the equipment, this week's first, with the texts in the runner's language.
+export function variantsOf(pattern, gear, week = 0) { const g = EX.squat[gear] ? gear : "home"; const pick = picker(g, week); return (EX[pattern]?.[g] || []).map((_, i) => pick(pattern, i)).filter((e) => (pattern === "curl" ? !/Nordic/.test(e.id) : true)); }
+// Sets, reps (the lowest of the range) and rest in seconds for the phase, by the same tables as the plan's sessions.
+export function doseFor({ phase, heavy, body, deload }) {
+  const table = heavy ? HYBRID_DOSE : DOSE; const d = table[phase] || table.Opbygning; const reps = body === "muscle" && phase !== "Nedtrapning" ? "8" : body === "lean" ? "12" : d.reps;
+  const m = /(\d+)\s*(min|s)/.exec(d.rest); return { sets: d.sets - (deload ? 1 : 0), reps: String(parseInt(reps, 10)), rest: m ? +m[1] * (m[2] === "min" ? 60 : 1) : 90 };
+}
