@@ -14,6 +14,9 @@ const Train = lazy(loadTrain);
 import Icon from "./icons.jsx";
 import { cleanSession, weeklyMinutes } from "./workouts.js";
 import { cleanTimer } from "./roundtimer.js";
+import { frame, groupOfExercise } from "./suggest.js";
+import { headOf } from "./suggesttext.js";
+import Rings from "./Rings.jsx";
 import { GROUPS } from "./sports.js";
 import { BODY, GEAR, buildStrength, DAILY_ANKLE, gearLabel, pickLiftDays } from "./strength.js";
 import { bmrOf, dayTargets, dayTypeOf, mealIdeas } from "./nutrition.js";
@@ -32,7 +35,7 @@ import { activeCoachPlan, eventsInWeek, coachPlanFromFile, normalizeCoachPlan, c
 import { buildInsights, coachContext, hrPeak, restingBaseline } from "./insights.js";
 import { hrAt, karvonen } from "./hr.js";
 import { describeSession, describeLong, describeEasy, sessionName, longRunPlan, sessionSteps, easyPaceFor } from "./sessions.js";
-import { askCoach, proposePlan, loadChat, saveChat, SUGGESTED } from "./coach.js";
+import { askCoach, proposePlan, proposeWorkout, loadChat, saveChat, SUGGESTED } from "./coach.js";
 import { t, tn, locale, getLang } from "./i18n.js";
 import LangSwitch from "./LangSwitch.jsx";
 import { hillBenefit, fuelling } from "./race.js";
@@ -635,7 +638,7 @@ export default function App() {
   // sharing a phone never see or upload each other's data.
   const clearLocal = () => {
     setPRaw(DEFAULT); setLog({}); setActs({}); metaRef.current = { updatedAt: 0 }; pendingRef.current = emptyPending(); remoteAtRef.current = 0;
-    for (const k of ["ultraplan-profile", "ultraplan-log", "ultraplan-activities", "ultraplan-meta", "ultraplan-owner", "ultraplan-pending", "ultraplan-remote-at", "ultraplan-session"]) { try { localStorage.removeItem(k); } catch { /* ignore */ } }
+    for (const k of ["ultraplan-profile", "ultraplan-log", "ultraplan-activities", "ultraplan-meta", "ultraplan-owner", "ultraplan-pending", "ultraplan-remote-at", "ultraplan-session", "ultraplan-suggest"]) { try { localStorage.removeItem(k); } catch { /* ignore */ } }
   };
   // Indstillinger → Nulstil → Slet historik: a fresh start that stays one. Runs, log and the daily resting HR/sleep go (the
   // cloud follows through the sync), and p.historyFrom keeps older runs from coming back from Strava, Garmin or files.
@@ -1371,6 +1374,12 @@ export default function App() {
   const plannedFrom = (s) => (s ? { id: `plan-${s.key || s.name}`, plan: true, sport: "strength", name: s.name, ex: s.exercises.map((e) => { const id = e.id || e.name; const m = /(\d+)\s*×\s*(\d+)?/.exec(e.label || ""); const n = Math.min(10, Math.max(1, +e.sets || +m?.[1] || 3)); const reps = String(parseInt(e.reps ?? m?.[2] ?? "", 10) || ""); const kg = liftInfo(foldAlias(p.lifts, id, e.name), id, todayStr); const w = kg.next ?? kg.last?.[1]; return { n: e.name, id, s: Array.from({ length: n }, () => [w ? fmtKg(w) : "", reps]) }; }) } : null);
   const sessionFor = (ti) => { const k = liftDays.indexOf(ti); if (k < 0 || !strengthPlan.sessions.length) return null; return strengthPlan.sessions[k % strengthPlan.sessions.length]; };
   const plannedLift = sickSt?.phase === "sick" || !liftDays.includes(todayIdx) || todayStr < plan.rows[0].key ? null : plannedFrom(sessionFor(todayIdx));
+  /* Today's strength suggestion (suggest.js): the plan's days around today, what the plan trains on each weekday, and
+     the rules' answer. It only proposes; the plan's weeks are never changed by it. */
+  const planDay = (off) => { const d = addDays(parseLocal(todayStr), off); const key = ymd(mondayOf(d)), i = (d.getDay() + 6) % 7; const r = key === cur.key ? cur : plan.rows.find((x) => x.key === key); if (!r) return null; const km = r.days[i] || 0; return { km, long: km > 0 && i === r.longDay, hard: km > 0 && i === r.qDay, event: !!r.events?.[i], race: !!r.isRace && i === r.longDay }; };
+  const liftFrame = frame({ dagsform, raceWeek: !!cur.isRace && curBase.key === todayKey, eventIn: nextEvent?.days ?? null, sick: sickSt, day: { yesterday: planDay(-1), today: planDay(0), tomorrow: planDay(1) }, acts, lifts: p.lifts, today: todayStr, phase: cur.phase, deload: cur.deload, heavy: hybrid, body: p.body, planned: plannedLift, weekPlan: strengthPlan.sessions.length ? liftDays.length : 0,
+    focusByDay: Object.fromEntries(liftDays.map((d) => { const g = new Set((sessionFor(d)?.exercises || []).map((e) => groupOfExercise(e.id || e.name)).filter(Boolean)); return [d, g.has("legs") && g.has("upper") ? "full" : g.has("legs") ? "legs" : g.has("upper") ? "upper" : g.has("back") ? "back" : null]; })) });
+  const [trainAt, setTrainAt] = useState(null); // "lift": Træning opens on the strength screen
   // Form against age and sex norms: measured VO2 max from the log when there is one, else estimated from heart rates.
   const latestVo2 = (() => { const keys = Object.keys(log).filter((k) => log[k]?.vo2 > 0).sort(); return keys.length ? +log[keys[keys.length - 1]].vo2 : null; })();
   // VO2 max typed from the watch (Indstillinger → Dig): kept in this week's log like the value from Garmin's report, so the
@@ -1566,6 +1575,13 @@ export default function App() {
       setProposal({ ...pr, note: text || pr.note, diff: proposalDiff(pr) });
     } catch (e) { setCoachErr({ text: e.message, setup: !!e.setup, login: !!e.login }); }
     setProposing(false);
+  };
+  // The AI's strength session for today: only the numbers it needs, never a name or an e-mail.
+  const askWorkout = ({ pas, wish }) => {
+    const c = coachContext({ p, plan, cur, log, acts, acwrFor, insights, todayStr, maxHR, advice, extra: coachExtra() });
+    const nights = Array.from({ length: 14 }, (_, k) => ymd(addDays(parseLocal(todayStr), -k))).filter((d) => p.wellness?.[d]).map((d) => { const w = p.wellness[d]; return { dato: d, søvn_t: w.sleep ?? null, hvilepuls: w.hr ?? null, hrv: w.hrv ?? null }; });
+    const last = Object.values(acts).filter((a) => a.day <= todayStr).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 12).map((a) => ({ dato: a.day, hvad: a.sport || a.type, min: a.min || null, km: a.km || null, puls: a.hr || null, rpe: a.rpe || null }));
+    return proposeWorkout({ wish, context: { dato: c.dato, status_nu: c.status_nu, løber: c.løber, løb: c.løb, plan: c.plan, seneste_uger: c.seneste_uger, krop_mål: c.krop_mål, syg: c.syg, styrke: c.styrke, minutter_pr_uge_og_sport: c.minutter_pr_uge_og_sport, nætter: nights, seneste_pas: last, plan_i_dag: planDay(0), plan_i_morgen: planDay(1), pas_i_dag: pas } });
   };
   const applyProposal = () => {
     if (!proposal) return;
@@ -1872,7 +1888,7 @@ export default function App() {
                 const line = (x) => x.k === "hr" ? (x.d > 0 ? t("Hvilepuls {hr} er {d} over din normal ({n})", { hr: x.hr, d: x.d, n: x.normal }) : t("Hvilepuls {hr} mod normal {n}", { hr: x.hr, n: x.normal })) : x.k === "sleep" ? t("Søvn {h} t (under 7 t koster)", { h: dec(x.sleep) }) : x.k === "hrv" ? t("HRV {v} mod normal {n}", { v: Math.round(x.hrv), n: x.hrvNormal }) : t("Belastning, ACWR {v} (over 1,3 koster)", { v: dec(x.acwr.toFixed(2)) });
                 return (
                 <details className={`readiness ${dagsform.level}`} id="readiness">
-                  <summary><span className="rd-dial"><svg className="rd-ring" width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24" fill="none" stroke="#2a2b27" strokeWidth="6" /><circle className="v" cx="28" cy="28" r="24" fill="none" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(dagsform.score / 100) * 150.8} 151`} transform="rotate(-90 28 28)" /></svg><span className="rd-score">{dagsform.score}</span></span><span className="rd-text"><b>{t("Dagsform")} · {dagsform.level === "good" ? t("klar til dagens pas") : dagsform.level === "ok" ? t("hold igen i dag") : t("tag den roligt i dag")}</b><small>{t("Hvilepuls {hr} (normal {n})", { hr: hrP.hr, n: hrP.normal })}{slP ? ` · ${t("søvn {h} t", { h: dec(slP.sleep) })}` : ""}{dagsform.day !== todayStr ? ` · ${t("fra i går")}` : ""}</small></span></summary>
+                  <summary><Rings form={dagsform} /><span className="rd-text"><b>{t("Dagsform")} · {dagsform.level === "good" ? t("klar til dagens pas") : dagsform.level === "ok" ? t("hold igen i dag") : t("tag den roligt i dag")}</b><small>{t("Hvilepuls {hr} (normal {n})", { hr: hrP.hr, n: hrP.normal })}{slP ? ` · ${t("søvn {h} t", { h: dec(slP.sleep) })}` : ""}{dagsform.day !== todayStr ? ` · ${t("fra i går")}` : ""}</small></span></summary>
                   <ul>{dagsform.parts.map((x) => <li key={x.k}><span>{line(x)}</span><b>{x.pts < 0 ? `−${dec(-x.pts)}` : t("intet fradrag")}</b></li>)}</ul>
                   <p className="muted">{t("100 minus fradrag for høj hvilepuls, kort søvn, lav HRV og høj belastning. Et pejlemærke, ikke en medicinsk måling.")}</p>
                 </details>); })()}
@@ -1938,6 +1954,7 @@ export default function App() {
                   {secondary ? <button className="btn ghost" type="button" onClick={() => openDay(cur.key, ti, secondary.type, secondary.edit)}>{secondary.label}</button>
                     : <button className="btn ghost" type="button" onClick={() => { setView("train"); window.scrollTo(0, 0); }}>{t("Andet pas")}</button>}
                 </div>
+                {!sickNow && !raceDay && !ev && !didStrength && <button type="button" className="today-lift" onClick={() => { setTrainAt("lift"); setView("train"); window.scrollTo(0, 0); }}><span><b>{plannedLift ? t("Start styrken") : t("Tilføj styrke")}</b><small>{headOf(liftFrame)}</small></span><Icon name="next" size={22} /></button>}
                 {sickNow ? <div className="sick-actions"><button className="btn" type="button" onClick={endSick}>{t("Jeg er rask igen")}</button><button className="linkbtn" type="button" onClick={clearSick}>{t("Fortryd")}</button></div>
                   : sickSt?.phase === "return" ? <div className="sick-actions"><button className="linkbtn" type="button" onClick={clearSick}>{t("Afslut den rolige start")}</button></div>
                   : !raceDay && !ev && <div className="sick-actions"><button className="linkbtn" type="button" onClick={startSick}>{t("Syg? Sæt planen på pause")}</button></div>}
@@ -2235,7 +2252,7 @@ export default function App() {
         </aside>
         )}
 
-        {view === "train" && <ErrorBoundary area="train"><Suspense fallback={null}><Train acts={acts} p={p} today={todayStr} ses={ses} setSes={setSes} planned={plannedLift} setProfile={setP}
+        {view === "train" && <ErrorBoundary area="train"><Suspense fallback={null}><Train acts={acts} p={p} today={todayStr} ses={ses} setSes={setSes} planned={plannedLift} setProfile={setP} fr={liftFrame} form={dagsform} gear={p.gear || (plan.coach ? "gym" : "home")} week={cur.i} askAI={askWorkout} at={trainAt} onAt={() => setTrainAt(null)} onLogin={() => { setView("more"); setOpenMore("konto"); window.scrollTo(0, 0); }}
           onSaveAct={(act, was) => { const base = was ? Object.fromEntries(Object.entries(acts).filter(([id]) => id !== was)) : acts; const { next } = mergeActivities(base, [act]); saveActs(next); applyActivities(next, p.includeHikes); }} onRemoveAct={removeActivity} /></Suspense></ErrorBoundary>}
         {(view === "overblik" || view === "log") && (
           <section className="stack dash">

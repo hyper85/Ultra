@@ -21,6 +21,19 @@ const SOUND = {
 };
 const BUZZ = { start: [400], end: [200, 100, 200], over: [200, 100, 200, 100, 400], warn: [80, 60, 80], beep: [] };
 
+export const playCue = (k) => { try { if (ctx?.state === "running") SOUND[k](ctx.destination, ctx.currentTime); } catch { /* silent */ } };
+
+/* What a full-screen view needs: the screen kept on, the page behind out of reach, focus inside and Escape to leave. */
+export function useStage(box, onClose) {
+  // The screen stays on while it is up; a phone that has been away gets the lock (and the sound) again.
+  useEffect(() => {
+    let lock = null, off = false; const take = async () => { try { if (document.visibilityState === "visible") { const l = await navigator.wakeLock?.request("screen"); if (off) l?.release(); else lock = l; } } catch { /* not supported */ } };
+    const back = () => { if (document.visibilityState === "visible") { take(); ctx?.resume?.().catch?.(() => {}); } };
+    take(); document.addEventListener("visibilitychange", back); return () => { off = true; document.removeEventListener("visibilitychange", back); lock?.release?.().catch?.(() => {}); };
+  }, []);
+  useEffect(() => { const was = document.activeElement, root = document.getElementById("root"); if (root) root.inert = true; box.current?.focus(); const key = (e) => { if (e.key === "Escape") onClose(); }; document.addEventListener("keydown", key); return () => { document.removeEventListener("keydown", key); if (root) root.inert = false; was?.focus?.(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 /* The timer over the whole screen: readable from the other side of the gym, the ground says what is going on (volt: go,
    orange: the last 10 seconds, dark: rest). The rounds behind it get their tick as they end. */
 export default function RoundTimer({ ses, setSes, sound, setSound, names, onClose }) {
@@ -43,13 +56,7 @@ export default function RoundTimer({ ses, setSes, sound, setSound, names, onClos
     };
     beat(); const id = setInterval(beat, 200); return () => { clearInterval(id); hush(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // The screen stays on while the timer is up; a phone that has been away gets the lock (and the sound) again.
-  useEffect(() => {
-    let lock = null, off = false; const take = async () => { try { if (document.visibilityState === "visible") { const l = await navigator.wakeLock?.request("screen"); if (off) l?.release(); else lock = l; } } catch { /* not supported */ } };
-    const back = () => { if (document.visibilityState === "visible") { take(); ctx?.resume?.().catch?.(() => {}); } };
-    take(); document.addEventListener("visibilitychange", back); return () => { off = true; document.removeEventListener("visibilitychange", back); lock?.release?.().catch?.(() => {}); };
-  }, []);
-  useEffect(() => { const was = document.activeElement, root = document.getElementById("root"); if (root) root.inert = true; box.current?.focus(); const key = (e) => { if (e.key === "Escape") onClose(); }; document.addEventListener("keydown", key); return () => { document.removeEventListener("keydown", key); if (root) root.inert = false; was?.focus?.(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useStage(box, onClose);
 
   const set = (timer) => { hush(); const at = Date.now(); setSes(tickDone({ ...live.current.ses, timer }, at)); };
   const kind = w.over ? "over" : w.seg.k; const warn = kind === "work" && w.left <= WARN && w.seg.secs >= 3 * WARN;

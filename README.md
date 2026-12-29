@@ -12,6 +12,11 @@ udviklingen pr. øvelse og rekorder. I sportsgrene med runder styrer
 rundetimeren passet: 10 sekunder til at gøre sig klar, klokke ved start og slut, tre slag 10 sekunder før, pause mellem
 runderne og flueben ved hver runde, der er klaret. Et hårdt pas i enhver sport tæller med i belastningen, som planen tager hensyn til.
 
+**Forslag til i dag.** Appen foreslår dagens styrkepas ud fra hvilepuls, søvn, HRV, belastning, planen og hvad der ikke har
+fået styrke længe. Benene spares omkring lange ture, hårde pas og løb, og på en træt dag bliver det let core eller hvile.
+Med ét tryk kan AI-træneren sætte passet i stedet, også efter et ønske, men kun inden for de samme grænser for sæt, kilo og
+benpas. Passet kan køres i fuld skærm: ét sæt ad gangen, pausen tæller ned, og rekorder bliver vist. Planen ændres aldrig.
+
 ## Sprog
 
 Appen findes på dansk og engelsk. Vælg under Indstillinger → Sprog, på login-siden eller øverst i spørgeskemaet. Valget gemmes på enheden; en ny installation følger telefonens sprog. Dansk er kildesproget: alle tekster i koden er danske og slås op i `src/lang/en-*.js`, når engelsk er valgt (`t()` i `src/i18n.js`). AI-træneren svarer på det valgte sprog.

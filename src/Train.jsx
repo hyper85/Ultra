@@ -8,6 +8,7 @@ import { COACH_DA } from "./coachplan.js";
 import Icon from "./icons.jsx";
 import SportIcon from "./sporticons.jsx";
 import RoundTimer, { openSound } from "./RoundTimer.jsx";
+import { Builder, LiftMode, SuggestCard } from "./Lift.jsx";
 import { makeTimer, openRounds, REST_MAX, ROUND_MAX, ROUND_MIN, setRounds, step } from "./roundtimer.js";
 
 /* Træning: free training in any sport. The home (sports, Mine pas, Seneste), one session with its sets (running, an old
@@ -118,6 +119,9 @@ function Session({ ses, setSes, acts, lifts, custom, today, onSave, onTemplate, 
       {timed && !ending && <TimerCard ses={ses} setSes={setSes} rest={breakS} onStart={() => { openSound(); setRest(null); const timer = makeTimer(ses, breakS, Date.now()); if (timer) setSes({ ...ses, timer }); }} />}
       {timed && tm && <RoundTimer ses={ses} setSes={setSes} sound={sound} setSound={(v) => { setSoundRaw(v); keepPrefs({ sound: v }); }} names={(i) => (ses.ex.length > 1 && ses.ex[i] ? exName(ses.ex[i]) : "")} onClose={() => { const { timer: _t, ...rest0 } = ses; setSes(rest0); }} />}
 
+      {sp.s === "kg" && !tplMode && !old && !ending && ses.ex.length > 0 && done < total && <button type="button" className="btn big live-btn" onClick={() => { openSound(); setRest(null); setSes({ ...ses, live: true }); }}><SportIcon sport="play" size={26} />{done ? t("Fortsæt i fuld skærm") : t("Kør passet i fuld skærm")}</button>}
+      {sp.s === "kg" && ses.live && !tplMode && !old && ses.ex.length > 0 && <LiftMode ses={ses} setSes={setSes} rest={breakS || 90} lifts={lifts} today={today} sound={sound} exName={exName} onClose={() => { const { live: _l, ...r0 } = ses; setSes(r0); }} onFinish={() => { const { live: _l, ...r0 } = ses; setSes(r0); setEnding(true); }} />}
+
       {ses.ex.map((e, i) => {
         const key = e.id || e.n, name = exName(e); const last = lastTime(acts, ses.sport, e, ses.start); const li = sp.s === "kg" ? liftInfo(lifts, key, today) : null;
         const before = Math.max(li?.best || 0, ...(last ? last.s.map(([a]) => (sp.s === "kg" ? num(a) || 0 : 0)) : [0])); const top = Math.max(0, ...e.sets.filter((s) => s.done).map((s) => num(s.a) || 0));
@@ -210,15 +214,16 @@ function PickSport({ custom, onPick, onNew, onRemove, onBack, title }) {
   );
 }
 
-export default function Train({ acts, p, today, ses, setSes, planned, onSaveAct, onRemoveAct, setProfile }) {
+export default function Train({ acts, p, today, ses, setSes, planned, onSaveAct, onRemoveAct, setProfile, fr, form, gear, week, askAI, at, onAt, onLogin }) {
   const custom = p.sports || [], tpls = p.workouts || [];
-  const [screen, setScreen] = useState(() => (ses ? "session" : "home")); // home | session | pick | pickTpl | tpl | act
+  const [screen, setScreen] = useState(() => (ses ? "session" : at === "lift" ? "lift" : "home")); // home | lift | session | pick | pickTpl | tpl | act
   const [open, setOpen] = useState(null); const [find, setFind] = useState(null); const [saved, setSaved] = useState(null); const [ask, setAsk] = useState(null);
   const go = (s) => { setScreen(s); setAsk(null); window.scrollTo(0, 0); };
   const own = useMemo(() => Object.values(acts).filter((a) => a.sport).sort((a, b) => (a.date < b.date ? 1 : -1)), [acts]);
   // What can be shown under Seneste: every session with km or minutes, also from the watch.
   const recent = useMemo(() => Object.values(acts).filter((a) => a && (a.km > 0 || a.min > 0)).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 200), [acts]);
-  const start = (args) => { setSes(newSession({ custom, ...args })); setSaved(null); go("session"); };
+  useEffect(() => { if (at) onAt(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const start = ({ live, ...args }) => { setSes({ ...newSession({ custom, ...args }), ...(live ? { live } : {}) }); setSaved(null); go("session"); };
   /* A sport starts with what was done there last time (or one row to fill in), so a tap is enough. */
   const startSport = (k) => { const sp = findSport(k, custom); const last = own.find((a) => a.sport === k && a.sets?.length); start({ sport: k, ex: last ? last.sets.map((e) => ({ ...e })) : FIRST[sp.s] ? [{ id: FIRST[sp.s], n: t(FIRST[sp.s]) }] : [] }); };
   const running = ses && !ses.edit && !ses.of;
@@ -234,6 +239,8 @@ export default function Train({ acts, p, today, ses, setSes, planned, onSaveAct,
 
   if (screen === "session" && ses) return <Session ses={ses} setSes={setSes} acts={acts} lifts={p.lifts} custom={custom} today={today} onBack={() => go("home")} onDrop={() => { setSes(null); go("home"); }} onSave={saveAct}
     onTemplate={(tpl) => { setProfile((prev) => { const l = prev.workouts || []; return { ...prev, workouts: (l.some((x) => x.id === tpl.id) ? l.map((x) => (x.id === tpl.id ? tpl : x)) : [tpl, ...l]).slice(0, WORKOUT_KEEP) }; }); setSes(null); setSaved({ text: t("{name} ligger nu i Mine pas.", { name: tpl.name }) }); go("home"); }} />;
+  if (screen === "lift") return <Builder f={fr} form={form} planned={planned} gear={gear} week={week} lifts={p.lifts} today={today} askAI={askAI} onLogin={onLogin} onBack={() => go("home")}
+    onStart={(x) => { openSound(); start({ sport: "strength", ...x, live: true }); }} onKeep={(x) => setProfile((prev) => ({ ...prev, workouts: [templateFrom(newSession({ sport: "strength", custom, ...x }), x.name), ...(prev.workouts || [])].slice(0, WORKOUT_KEEP) }))} />;
   if (screen === "pick" || screen === "pickTpl") { const pick = (k) => { if (screen === "pick") startSport(k); else { const s = newSession({ sport: k, custom, ex: [] }); setSes({ ...s, edit: s.id }); go("session"); } };
     return <PickSport title={screen === "pick" ? t("Hvad vil du træne?") : t("Lav et nyt pas")} custom={custom} onBack={() => go("home")} onPick={pick}
       onNew={(s) => { setProfile((prev) => ({ ...prev, sports: [...(prev.sports || []), s] })); if (screen === "pick") start({ sport: s.k, custom: [...custom, s], ex: FIRST[s.s] ? [{ id: FIRST[s.s], n: t(FIRST[s.s]) }] : [] }); else { const x = newSession({ sport: s.k, custom: [...custom, s], ex: [] }); setSes({ ...x, edit: x.id }); go("session"); } }}
@@ -272,7 +279,8 @@ export default function Train({ acts, p, today, ses, setSes, planned, onSaveAct,
           <div className="tpl-row"><span className="sport-box"><SportIcon sport={ses.sport} /></span><span className="tpl-text"><b>{ses.name || sportName(findSport(ses.sport, custom))}</b><small>{ses.edit ? t("Skabelon, ikke gemt endnu") : ses.of ? t("Rettelse, ikke gemt endnu") : t("I gang · {a} af {b} klaret", { a: progressOf(ses).done, b: count(findSport(ses.sport, custom) || SPORTS[1], progressOf(ses).total) })}</small></span></div>
           <button type="button" className="btn big" onClick={() => go("session")}>{t("Fortsæt")}</button>
         </section>
-      ) : !q && <button type="button" className="btn big start" onClick={() => go("pick")}><Icon name="add" />{t("Start et pas")}</button>}
+      ) : !q && !fr.doneToday && <SuggestCard f={fr} form={form} planned={planned} gear={gear} week={week} lifts={p.lifts} today={today} onOpen={() => go("lift")} />}
+      {!ses && !q && <button type="button" className={`btn start ${fr.doneToday ? "big" : "soft"}`} onClick={() => go("pick")}><Icon name="add" />{t("Start et pas")}</button>}
       {sportsShown.length > 0 && <>
         <h2 className="eyebrow">{t("Vælg sport")}</h2>
         <div className="sport-grid">

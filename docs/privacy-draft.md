@@ -25,7 +25,7 @@ dine enheder.
   server. Du kan afbryde når som helst og bør også slette nøglen i Garmin Connect.
 
 ## AI-træneren
-Når du stiller et spørgsmål, sender vi spørgsmålet og et udtræk af dine tal (plan, uger, belastning, puls, søvn) til
+Når du stiller et spørgsmål eller beder om et styrkepas, sender vi det og et udtræk af dine tal (plan, uger, belastning, puls, søvn, HRV, styrkelog) til
 [AI-leverandør: OpenCode Zen og den model, den bruger]. Dit navn og din e-mail sendes ikke med. [Leverandørens
 opbevaring og brug af data: udfyld efter deres vilkår.]
 

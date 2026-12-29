@@ -18,7 +18,7 @@ export function StrengthSession({ session, rest, showHow = true, compact = false
       <div className="ex-list">
         {session.exercises.map((e, i) => (
           <div className="ex" key={i}>
-            <Figure pattern={e.pattern} name={e.name} size={compact ? 40 : 52} />
+            {compact ? <span className="ex-n" aria-hidden="true">{i + 1}</span> : <Figure pattern={e.pattern} name={e.name} size={52} />}
             <div>
               <b>{e.label || e.name}</b>{e.sets && !(e.label || "").includes(`${e.sets}×`) ? <span className="ex-dose"> {e.sets}×{e.reps}</span> : null}
               {showHow && e.how && <details className="ex-how"><summary>{t("Sådan")}</summary><p>{e.how}</p></details>}
