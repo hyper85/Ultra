@@ -721,9 +721,7 @@ export default {
   "Det forstod jeg ikke. Skriv fx: 8 km på 48 min, eller vælg herunder.": "I did not understand that. Try: 8 km in 48 min, or pick below.",
   "Hvilepuls {hr} er {d} over din normal ({n})": "Resting HR {hr} is {d} above your normal ({n})",
   "Hvilepuls {hr} mod normal {n}": "Resting HR {hr} against normal {n}",
-  "Søvn {h} t (under 7 t koster)": "Sleep {h} h (under 7 h costs points)",
   "HRV {v} mod normal {n}": "HRV {v} against normal {n}",
-  "Belastning, ACWR {v} (over 1,3 koster)": "Load, ACWR {v} (above 1.3 costs points)",
   "Dagsform": "Readiness",
   "klar til dagens pas": "ready for today's session",
   "hold igen i dag": "hold back today",
@@ -731,7 +729,7 @@ export default {
   "Hvilepuls {hr} (normal {n})": "Resting HR {hr} (normal {n})",
   "fra i går": "from yesterday",
   "intet fradrag": "no deduction",
-  "100 minus fradrag for høj hvilepuls, kort søvn, lav HRV og høj belastning. Et pejlemærke, ikke en medicinsk måling.": "100 minus deductions for a high resting HR, short sleep, low HRV and high load. A guide, not a medical measure.",
+  
   "Log kg": "Log kg",
   "Ugens gennemgang": "Weekly review",
   "Ser på ugen…": "Looking at the week…",
