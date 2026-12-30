@@ -9,7 +9,7 @@ const nf = (x, d = 0) => x.toLocaleString(locale(), { maximumFractionDigits: d }
 export function FloorsNote({ floors, min, raceVert }) {
   const n = cleanFloors(floors); if (!n) return <span className="muted">{t("Se tallet på maskinen eller uret. Strava sender det ikke med.")}</span>;
   const m = climbOf(n), share = +raceVert > 0 ? Math.round((m / raceVert) * 100) : 0;
-  return <><b>{t("Ca. {m} m op", { m: nf(m) })}{min > 0 ? ` · ${t("{n} etager i minuttet", { n: nf(n / min, 1) })}` : ""}</b><span className="muted">{share >= 1 ? `${t("Det er {p} % af løbets {v} m+.", { p: nf(share), v: nf(+raceVert) })} ` : ""}{t("Tæller for sig, ikke som løbe-km.")}</span></>;
+  return <><b>{t("Ca. {m} m op", { m: nf(m) })}{min > 0 ? ` · ${t("{n} etager i minuttet", { n: nf(n / min, 1) })}` : ""}</b><span className="muted">{share >= 1 ? `${t("Det er {p} % af løbets {v} m+.", { p: nf(share), v: nf(+raceVert) })} ` : ""}{t("Tæller med i dine højdemeter, ikke i løbe-km.")}</span></>;
 }
 
 /* A button on a stair session; a tap opens one number to fill in. No <form>: it also sits inside the day form. */
