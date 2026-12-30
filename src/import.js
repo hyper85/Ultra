@@ -1,3 +1,4 @@
+import { cleanFloors } from "./floors.js";
 import { t } from "./i18n.js";
 import { isFIT, fitActivities } from "./fit.js";
 import { karvonen, hrShare } from "./hr.js";
@@ -27,7 +28,7 @@ export const kind = (type) => {
 };
 // Sessions without kilometres (strength, HIIT, cycling, swimming) count by minutes × RPE (session-RPE).
 export const XTYPES = [["Walk", "Gang"], ["Strength", "Styrke"], ["HIIT", "HIIT"], ["Ride", "Cykling"], ["Workout", "Andet"]];
-const STRAVA_LABELS = { weighttraining: "Styrke", highintensityintervaltraining: "HIIT", crossfit: "Crossfit", ride: "Cykling", virtualride: "Cykling", ebikeride: "Cykling", gravelride: "Cykling", mountainbikeride: "Cykling", swim: "Svømning", yoga: "Yoga", elliptical: "Crosstrainer", stairstepper: "Trappemaskine", rowing: "Roning", workout: "Andet", pilates: "Pilates", walk: "Gang", hike: "Vandring", strengthtraining: "Styrke", cardio: "Cardio" , boxing: "Boksning", kickboxing: "Kickboxing", mma: "MMA", mixedmartialarts: "MMA", martialarts: "Kampsport", muaythai: "Thaiboksning", bjj: "Brasiliansk jiu-jitsu", wrestling: "Brydning", judo: "Judo", karate: "Karate", taekwondo: "Taekwondo", padel: "Padel", tennis: "Tennis", badminton: "Badminton", squash: "Squash", soccer: "Fodbold", handball: "Håndbold", basketball: "Basketball", volleyball: "Volleyball", rowing: "Roning", hike: "Vandring", rockclimbing: "Klatring", nordicski: "Langrend", alpineski: "Alpint skiløb", yoga: "Yoga", dance: "Dans"};
+const STRAVA_LABELS = { weighttraining: "Styrke", highintensityintervaltraining: "HIIT", crossfit: "Crossfit", ride: "Cykling", virtualride: "Cykling", ebikeride: "Cykling", gravelride: "Cykling", mountainbikeride: "Cykling", swim: "Svømning", yoga: "Yoga", elliptical: "Crosstrainer", stairstepper: "Trappemaskine", stairclimber: "Trappemaskine", stairclimbing: "Trappemaskine", floorclimbing: "Trappemaskine", rowing: "Roning", workout: "Andet", pilates: "Pilates", walk: "Gang", hike: "Vandring", strengthtraining: "Styrke", cardio: "Cardio" , boxing: "Boksning", kickboxing: "Kickboxing", mma: "MMA", mixedmartialarts: "MMA", martialarts: "Kampsport", muaythai: "Thaiboksning", bjj: "Brasiliansk jiu-jitsu", wrestling: "Brydning", judo: "Judo", karate: "Karate", taekwondo: "Taekwondo", padel: "Padel", tennis: "Tennis", badminton: "Badminton", squash: "Squash", soccer: "Fodbold", handball: "Håndbold", basketball: "Basketball", volleyball: "Volleyball", rowing: "Roning", hike: "Vandring", rockclimbing: "Klatring", nordicski: "Langrend", alpineski: "Alpint skiløb", yoga: "Yoga", dance: "Dans"};
 // The label of an activity: the sport of a session from Træning (the watch may call it "Workout"), else its type.
 export const actLabel = (a) => a?.label || (a?.sport && t(SPORTS.find((s) => s.k === a.sport)?.n || "")) || xLabel(a?.type);
 // Display label for a session type, translated. XTYPES and STRAVA_LABELS stay Danish (the dictionary has them).
@@ -380,12 +381,12 @@ export const activityFromStrava = (a) => {
 // A run typed in by hand for a given day (YYYY-MM-DD). Stored like an imported activity. `source` ("Manuel") and the
 // name "Indtastet" are stored values and stay Danish; the screens show them with t().
 // `incline` (%, treadmill) turns into vertical metres: km × 1000 × incline / 100.
-export const manualActivity = ({ day, km, min, rpe, type = "Run", incline }) => {
+export const manualActivity = ({ day, km, min, rpe, type = "Run", incline, floors }) => {
   const d = parseLocal(day); d.setHours(12, 0, 0, 0);
   const inc = +incline > 0 ? Math.round(+incline * 10) / 10 : 0;
   const a = mk({ date: d, km: +km || 0, min: min ? +min : null, hr: null, type, name: type === "Run" ? (inc ? "Løbebånd" : "Indtastet") : xLabel(type), source: "Manuel", file: "", vert: inc ? Math.round((+km || 0) * 10 * inc) : 0, incline: inc });
   if (rpe) a.rpe = Math.min(10, Math.max(1, Math.round(+rpe)));
-  return a;
+  return cleanFloors(floors) ? { ...a, floors: cleanFloors(floors) } : a;
 };
 
 export const parseFile = async (file) => {
@@ -455,6 +456,7 @@ export const findDuplicate = (a, existing) => {
 // indoors). Recomputed on the watch's exact distance.
 const carryTyped = (typed, watch) => ({
   ...(typed.rpe && !watch.rpe ? { rpe: typed.rpe } : {}),
+  ...(typed.floors ? { floors: typed.floors } : {}), // floors are always typed: no watch copy brings them
   ...(typed.sport ? { sport: typed.sport, ...(typed.title ? { title: typed.title } : {}), ...(typed.label ? { label: typed.label } : {}), ...(typed.sets ? { sets: typed.sets } : {}) } : {}), // a session from Træning keeps its sets
   ...(typed.incline > 0 && !(watch.vert > 0) ? { incline: typed.incline, vert: Math.round(watch.km * 10 * typed.incline), treadmill: true } : {}),
 });

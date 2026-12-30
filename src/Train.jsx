@@ -7,6 +7,8 @@ import { addLift, liftInfo } from "./lifts.js";
 import { COACH_DA } from "./coachplan.js";
 import Icon from "./icons.jsx";
 import SportIcon from "./sporticons.jsx";
+import FloorsEdit, { FloorsNote, floorsText } from "./Floors.jsx";
+import { cleanFloors, isStairs, MAX_FLOORS } from "./floors.js";
 import RoundTimer, { openSound } from "./RoundTimer.jsx";
 import { Builder, LiftMode, SuggestCard } from "./Lift.jsx";
 import { makeTimer, openRounds, REST_MAX, ROUND_MAX, ROUND_MIN, setRounds, step } from "./roundtimer.js";
@@ -166,20 +168,22 @@ function Session({ ses, setSes, acts, lifts, custom, today, onSave, onTemplate, 
 }
 
 function Finish({ ses, setSes, sp, custom, today, old, open, onClose, onSave }) {
+  const [floors, setFloors] = useState(ses.floors ? String(ses.floors) : ""); const badFloors = floors !== "" && !cleanFloors(floors);
   const own = useMemo(() => new Date(ses.start), [ses.start]); const started = `${own.getFullYear()}-${String(own.getMonth() + 1).padStart(2, "0")}-${String(own.getDate()).padStart(2, "0")}`;
   const [min, setMin] = useState(() => suggestMin(ses, custom) ?? ""); const [rpe, setRpe] = useState(ses.rpe || null);
   const [day, setDay] = useState(started > today ? today : started); const [keep, setKeep] = useState(false);
-  const touched = useRef(false); const ok = +min > 0 && +min <= 1440 && day && day <= today;
+  const touched = useRef(false); const ok = +min > 0 && +min <= 1440 && day && day <= today && !badFloors;
   const tickAll = () => setSes({ ...ses, ex: ses.ex.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, done: true })) })) });
   useEffect(() => { if (!touched.current) setMin(suggestMin(ses, custom) ?? ""); }, [ses, custom]);
   return (
-    <form id="finish" className="panel finish" onSubmit={(e) => { e.preventDefault(); if (ok) onSave(finishSession(ses, { min, rpe, day, custom }), keep ? templateFrom(ses, ses.name || sportName(sp)) : null); }}>
+    <form id="finish" className="panel finish" onSubmit={(e) => { e.preventDefault(); if (ok) onSave(finishSession(ses, { min, rpe, day, floors, custom }), keep ? templateFrom(ses, ses.name || sportName(sp)) : null); }}>
       <h2>{old ? t("Gem rettelsen") : t("Hvordan gik det?")}</h2>
       {open > 0 && <div className="advice amber"><span>{t("{what} er ikke sat flueben ved og gemmes ikke.", { what: count(sp, open) })}</span> <button type="button" className="linkbtn" onClick={tickAll}>{t("Sæt flueben ved alle")}</button></div>}
       <div className="finish-row">
         <label>{t("Minutter")}<input type="number" inputMode="numeric" min="1" max="1440" value={min} onChange={(e) => { touched.current = true; setMin(e.target.value); }} required /></label>
         <label>{t("Dato")}<input type="date" value={day} max={today} onChange={(e) => setDay(e.target.value)} required /></label>
       </div>
+      {sp.k === "stairs" && <div className="incline floors"><label>{t("Etager")}<input type="number" min="1" max={MAX_FLOORS} step="1" inputMode="numeric" value={floors} onChange={(e) => setFloors(e.target.value)} placeholder={t("valgfri")} /></label><div className="incline-note"><FloorsNote floors={floors} min={+min} /></div></div>}
       <div className="quick-rpe"><span>{t("Hvor hårdt var det?")}</span>
         <div className="rpe-chips" role="group" aria-label={t("Hvor hårdt var det?")}>{EFFORT.map(([n, l]) => <button key={n} type="button" className={rpe === n ? "on" : ""} aria-pressed={rpe === n} onClick={() => setRpe(rpe === n ? null : n)}><b>{n}</b><small>{t(l)}</small></button>)}</div>
       </div>
@@ -214,7 +218,7 @@ function PickSport({ custom, onPick, onNew, onRemove, onBack, title }) {
   );
 }
 
-export default function Train({ acts, p, today, ses, setSes, planned, onSaveAct, onRemoveAct, setProfile, fr, form, gear, week, askAI, at, onAt, onLogin }) {
+export default function Train({ acts, p, today, ses, setSes, planned, onSaveAct, onRemoveAct, setProfile, fr, form, gear, week, askAI, at, onAt, onLogin, onFloors }) {
   const custom = p.sports || [], tpls = p.workouts || [];
   const [screen, setScreen] = useState(() => (ses ? "session" : at === "lift" ? "lift" : "home")); // home | lift | session | pick | pickTpl | tpl | act
   const [open, setOpen] = useState(null); const [find, setFind] = useState(null); const [saved, setSaved] = useState(null); const [ask, setAsk] = useState(null);
@@ -257,7 +261,8 @@ export default function Train({ acts, p, today, ses, setSes, planned, onSaveAct,
   if (screen === "act" && open && acts[open.id]) { const a = acts[open.id]; const sp = findSport(a.sport, custom) || { ...SPORTS[1], s: "time", n: actLabel(a) }; const mine = String(a.id).startsWith("w-"); return (
     <section className="pick">
       <header className="ses-head"><button type="button" className="icon-btn" onClick={() => go("home")} aria-label={t("Tilbage til Træning")}><Icon name="back" size={22} /></button><div className="ses-title"><h1 className="screen-title">{a.title || actName(a, custom)}</h1><span className="muted">{[a.title ? actName(a, custom) : null, parseLocal(a.day).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" })].filter(Boolean).join(" · ")}</span></div></header>
-      <div className="act-facts">{[a.min ? [a.min, "min"] : null, a.km > 0 ? [dk(a.km), "km"] : null, a.hr ? [a.hr, t("puls")] : null, a.rpe ? [a.rpe, "RPE"] : null].filter(Boolean).map(([v, l]) => <div key={l}><b>{v}</b><small>{l}</small></div>)}</div>
+      <div className="act-facts">{[a.min ? [a.min, "min"] : null, a.km > 0 ? [dk(a.km), "km"] : null, a.hr ? [a.hr, t("puls")] : null, a.rpe ? [a.rpe, "RPE"] : null, a.floors ? [a.floors, t("etager")] : null].filter(Boolean).map(([v, l]) => <div key={l}><b>{v}</b><small>{l}</small></div>)}</div>
+      {isStairs(a) && <FloorsEdit a={a} raceVert={p.raceVert} onSave={onFloors} />}
       {a.sets?.length > 0 ? <SetList ex={a.sets} schema={sp.s} /> : <p className="muted">{t("Ingen sæt på dette pas.")}</p>}
       {a.sport && <button type="button" className="btn" onClick={guard(() => start({ sport: a.sport, name: a.title || "", ex: a.sets || [] }))}>{t("Tag det igen")}</button>}
       {mine && (ask === "act" ? <div className="ses-drop"><span>{t("Slet passet?")}</span><button type="button" className="btn ghost danger" onClick={() => { setProfile((prev) => ({ ...prev, lifts: dropLifts(prev.lifts, a) })); onRemoveAct(a.id); go("home"); }}>{t("Ja")}</button><button type="button" className="btn ghost" onClick={() => setAsk(null)}>{t("Nej")}</button></div>
@@ -294,7 +299,7 @@ export default function Train({ acts, p, today, ses, setSes, planned, onSaveAct,
         : <p className="muted empty">{q ? t("Ingen pas passer på søgningen.") : t("Byg dit eget pas med øvelser og sæt, eller gem et, når du har taget det.")}</p>}
       <h2 className="eyebrow">{t("Seneste")}</h2>
       {recentShown.length ? <ul className="recent">{recentShown.map((a) => { const n = (a.sets || []).reduce((x, e) => x + e.s.length, 0); const sp = findSport(a.sport, custom); return (
-        <li key={a.id}><button type="button" onClick={() => { setOpen(a); go("act"); }}><i className="dot" style={{ background: `var(--sp-${groupOf(a, custom)})` }} aria-hidden="true" /><span>{dayWord(a.day, today)} · {a.title || actName(a, custom)}</span><span className="muted">{[a.km > 0 ? `${dk(a.km)} km` : null, a.min ? `${a.min} min` : null, n > 0 && !(a.km > 0) && sp ? count(sp, n) : null].filter(Boolean).join(" · ")}</span></button></li>); })}</ul>
+        <li key={a.id}><button type="button" onClick={() => { setOpen(a); go("act"); }}><i className="dot" style={{ background: `var(--sp-${groupOf(a, custom)})` }} aria-hidden="true" /><span>{dayWord(a.day, today)} · {a.title || actName(a, custom)}</span><span className="muted">{[a.km > 0 ? `${dk(a.km)} km` : null, a.min ? `${a.min} min` : null, a.floors ? floorsText(a.floors) : null, n > 0 && !a.floors && !(a.km > 0) && sp ? count(sp, n) : null].filter(Boolean).join(" · ")}</span></button></li>); })}</ul>
         : <p className="muted empty">{q ? t("Ingen træning passer på søgningen.") : t("Dit første pas dukker op her.")}</p>}
     </section>
   );

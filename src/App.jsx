@@ -13,6 +13,8 @@ const loadTrain = () => import("./Train.jsx");
 const Train = lazy(loadTrain);
 import Icon from "./icons.jsx";
 import { cleanSession, weeklyMinutes } from "./workouts.js";
+import FloorsEdit, { floorsText } from "./Floors.jsx";
+import { floorsSince, isStairs, MAX_FLOORS, withFloors } from "./floors.js";
 import { cleanTimer } from "./roundtimer.js";
 import { frame, groupOfExercise } from "./suggest.js";
 import { headOf } from "./suggesttext.js";
@@ -941,6 +943,8 @@ export default function App() {
   const resetPlan = () => { if (!confirm(t("Gå tilbage til den indbyggede trænerplan? Loggen bliver stående."))) return; const { coachPlan: _c, ...rest } = p; setP(rest); setPlanMsg({ text: t("Den indbyggede plan bruges igen. Loggen er ikke rørt.") }); };
   const [incEdit, setIncEdit] = useState(null); // { id, value } while the incline of a stored run is being set
   const saveIncline = (id) => { const a = acts[id]; if (!a || !incEdit) return; const next = { ...acts, [id]: withIncline(a, incEdit.value) }; saveActs(next); applyActivities(next, p.includeHikes); setIncEdit(null); };
+  // Floors on a stair session, typed after the fact: Strava does not send them.
+  const saveFloors = (id, v) => { const a = acts[id]; if (a) saveActs({ ...acts, [id]: withFloors(a, v) }); };
   // Quick RPE: one tap sets how hard today's run(s) felt; the week's RPE and load follow (a typed week RPE still wins).
   const setRpeFor = (list, n) => { const next = { ...acts }; for (const a of list) next[a.id] = { ...a, rpe: n }; saveActs(next); applyActivities(next, p.includeHikes); };
   // An imported session leaves a tombstone, so the next Strava or Garmin sync (or the same file again) does not bring
@@ -949,7 +953,7 @@ export default function App() {
 
   /* ---- day-by-day logging for the current week ---- */
   const [dayEdit, setDayEdit] = useState(null); // { key: Monday of the week, i: weekday index }
-  const [dayForm, setDayForm] = useState({ km: "", min: "", rpe: "", type: null, incline: "" });
+  const [dayForm, setDayForm] = useState({ km: "", min: "", rpe: "", type: null, incline: "", floors: "" });
   const [dayMsg, setDayMsg] = useState(null);
   const [openWeek, setOpenWeek] = useState(null); // week expanded day-by-day in the log
   const [showPre, setShowPre] = useState(false);
@@ -993,32 +997,32 @@ export default function App() {
   // One letter for the strip tile (S styrke, G gang, H HIIT, C cykling, A andet – the plan's own "SA"/"SB" style), "+1" when
   // there is more than one session; the full text sits in the tile's title.
   const otherShort = (list) => { const l = actLabel(list[0]).charAt(0).toUpperCase(); return list.length > 1 ? `${l}+${list.length - 1}` : l; };
-  const otherText = (list) => (list || []).map((x) => `${actLabel(x)}${x.km > 0 ? ` ${x.km} km` : ""}${x.min ? ` ${x.min} min` : ""}`).join(", ");
+  const otherText = (list) => (list || []).map((x) => `${actLabel(x)}${x.km > 0 ? ` ${x.km} km` : ""}${x.min ? ` ${x.min} min` : ""}${x.floors ? ` · ${floorsText(x.floors)}` : ""}`).join(", ");
   const dayKmFor = (key) => { const d0 = parseLocal(key); return [0, 1, 2, 3, 4, 5, 6].map((i) => Math.round((actsByDay[ymd(addDays(d0, i))] || []).reduce((s, x) => s + x.km, 0) * 10) / 10); };
   const dayKm = dayKmFor(curBase.key);
   const isEditing = (key, i) => dayEdit?.key === key && dayEdit.i === i;
   // type: a named button ("Log dagens tur", "Log styrken") preselects its type; a tap on a day opens the chooser.
   // Quick log (quicklog.js): a typed or dictated sentence fills the form; the runner still checks it and presses Gem.
   const [quick, setQuick] = useState(""); const [quickMiss, setQuickMiss] = useState(false); const [listening, setListening] = useState(false);
-  const applyQuick = (text) => { const q = parseQuick(text); if (!q) { setQuickMiss(!!String(text).trim()); return; } setQuickMiss(false); setQuick(""); setDayForm((f) => ({ ...f, type: q.type, km: q.km === "" ? "" : String(q.km), min: q.min === "" ? "" : String(q.min), rpe: q.rpe === "" ? "" : String(q.rpe) })); };
+  const applyQuick = (text) => { const q = parseQuick(text); if (!q) { setQuickMiss(!!String(text).trim()); return; } setQuickMiss(false); setQuick(""); setDayForm((f) => ({ ...f, type: q.type, km: q.km === "" ? "" : String(q.km), min: q.min === "" ? "" : String(q.min), rpe: q.rpe === "" ? "" : String(q.rpe), floors: q.floors ? String(q.floors) : "" })); };
   const listen = () => { const C = speechCtor(); if (!C || listening) return; try { const rec = new C(); rec.lang = getLang() === "en" ? "en-US" : "da-DK"; rec.interimResults = false; rec.maxAlternatives = 1; rec.onresult = (e) => { const text = e.results?.[0]?.[0]?.transcript || ""; setQuick(text); applyQuick(text); }; rec.onend = () => setListening(false); rec.onerror = () => setListening(false); setListening(true); rec.start(); } catch { setListening(false); } };
   const openDay = (key, i, type = null, edit = null) => {
     const closing = isEditing(key, i);
     const a = edit ? acts[edit] : null; // a typed session to correct: the form starts with its numbers and replaces it on save
     setDayEdit(closing ? null : { key, i, replace: a ? a.id : null });
-    setDayForm(a ? { km: a.km || "", min: a.min || "", rpe: a.rpe || "", type: a.type, incline: a.incline || "" } : { km: "", min: "", rpe: "", type, incline: "" }); setDayMsg(null);
+    setDayForm(a ? { km: a.km || "", min: a.min || "", rpe: a.rpe || "", type: a.type, incline: a.incline || "", floors: a.floors || "" } : { km: "", min: "", rpe: "", type, incline: "", floors: "" }); setDayMsg(null);
     if (!closing) setTimeout(() => { try { document.querySelector(".dayform")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch { /* ignore */ } }, 60);
   };
   const saveDay = (e) => {
     e.preventDefault();
     const isRun = dayForm.type === "Run", isWalk = dayForm.type === "Walk";
     if (!dayEdit || !dayForm.type || (isRun ? !(+dayForm.km > 0) : !(+dayForm.min > 0))) return;
-    const act = manualActivity({ day: ymd(addDays(parseLocal(dayEdit.key), dayEdit.i)), km: isRun || isWalk ? dayForm.km : 0, min: dayForm.min, rpe: dayForm.rpe, type: dayForm.type, incline: isRun ? dayForm.incline : 0 });
+    const act = manualActivity({ day: ymd(addDays(parseLocal(dayEdit.key), dayEdit.i)), km: isRun || isWalk ? dayForm.km : 0, min: dayForm.min, rpe: dayForm.rpe, type: dayForm.type, incline: isRun ? dayForm.incline : 0, floors: isStairs(dayForm) ? dayForm.floors : 0 });
     const base = dayEdit.replace && acts[dayEdit.replace] ? Object.fromEntries(Object.entries(acts).filter(([id]) => id !== dayEdit.replace)) : acts;
     const { next, added } = mergeActivities(base, [act]);
     if (!added) { setDayMsg({ warn: true, text: isRun ? t("Der er allerede en tur den dag med omtrent samme distance. Slet den først, hvis den er forkert.") : t("Der er allerede et pas af den slags den dag med omtrent samme varighed. Slet det først, hvis det er forkert.") }); return; }
     saveActs(next); applyActivities(next, p.includeHikes);
-    setDayForm({ km: "", min: "", rpe: "", type: null, incline: "" }); setDayMsg(null); setDayEdit(null); // saved: close the form, the day tile shows the result
+    setDayForm({ km: "", min: "", rpe: "", type: null, incline: "", floors: "" }); setDayMsg(null); setDayEdit(null); // saved: close the form, the day tile shows the result
   };
   // The small form for one day. planKm is what the plan asked for that day (null for weeks before the plan).
   const isFuture = (key, i) => ymd(addDays(parseLocal(key), i)) > todayStr;
@@ -1058,12 +1062,13 @@ export default function App() {
         <div className="dayform-head"><b>{DAYS[dayEdit.i]} {fmt(parseLocal(day))}</b> <span className="muted">{planKm != null ? (planKm > 0 ? t("· plan {km} km", { km: planKm }) : liftDays.includes(dayEdit.i) ? t("· plan {name}", { name: liftName(dayEdit.i) }) : t("· plan hvile")) : t("· før planen")}</span></div>
         {[...(actsByDay[day] || []), ...(otherByDay[day] || [])].map((x) => (
           <Fragment key={x.id}>
-          <div className={`dayform-item ${dayEdit.replace === x.id ? "editing" : ""}`}><span>{dayEdit.replace === x.id ? `✎ ${t("rettes")}: ` : "✓ "}{x.km > 0 ? `${actKind(x.type) === "run" ? "" : `${actLabel(x)} `}${x.km} km` : actLabel(x)}{x.vert > 0 ? ` · ${x.vert} m+${x.incline ? ` (${x.incline} %)` : ""}` : ""}{x.min ? ` · ${x.min} min` : ""}{x.hr ? ` · ${t("puls")} ${x.hr}` : ""}{x.rpe ? ` · RPE ${x.rpe}` : ""} <span className="muted">· {t(x.source)}{x.treadmill && !x.incline && actKind(x.type) === "run" ? ` · ${t("løbebånd")}` : ""}</span></span>
+          <div className={`dayform-item ${dayEdit.replace === x.id ? "editing" : ""}`}><span>{dayEdit.replace === x.id ? `✎ ${t("rettes")}: ` : "✓ "}{x.km > 0 ? `${actKind(x.type) === "run" ? "" : `${actLabel(x)} `}${x.km} km` : actLabel(x)}{x.vert > 0 ? ` · ${x.vert} m+${x.incline ? ` (${x.incline} %)` : ""}` : ""}{x.min ? ` · ${x.min} min` : ""}{x.floors ? ` · ${floorsText(x.floors)}` : ""}{x.hr ? ` · ${t("puls")} ${x.hr}` : ""}{x.rpe ? ` · RPE ${x.rpe}` : ""} <span className="muted">· {t(x.source)}{x.treadmill && !x.incline && actKind(x.type) === "run" ? ` · ${t("løbebånd")}` : ""}</span></span>
             <span className="dayform-actions">
               {x.km > 0 && (!(x.vert > 0) || x.incline > 0) && <button type="button" className={`btn ghost ${x.treadmill && !x.incline ? "hint" : ""}`} onClick={() => setIncEdit(incEdit?.id === x.id ? null : { id: x.id, value: x.incline || "" })} title={t("Løbebånd · stigning %")}>{x.incline ? `↗ ${x.incline} %` : t("↗ Stigning")}</button>}
               <button type="button" className="btn ghost" onClick={() => removeActivity(x.id)}>{t("Slet")}</button>
             </span>
           </div>
+          {isStairs(x) && dayEdit.replace !== x.id && <FloorsEdit a={x} raceVert={p.raceVert} onSave={saveFloors} />}
           {incEdit?.id === x.id && (
             <div className="incline inline">
               <div className="dayform-row">
@@ -1090,7 +1095,7 @@ export default function App() {
         ) : (
           <>
             <div className="type-picked">
-              <span className={`type-tile on t-${dayForm.type.toLowerCase()}`}><b>{t(LOG_TYPES.find(([k]) => k === dayForm.type)?.[1] || "Andet")}</b></span>
+              <span className={`type-tile on t-${dayForm.type.toLowerCase()}`}><b>{LOG_TYPES.some(([k]) => k === dayForm.type) ? t(LOG_TYPES.find(([k]) => k === dayForm.type)[1]) : isStairs(dayForm) ? xLabel(dayForm.type) : t("Andet")}</b></span>
               <button type="button" className="linkbtn" onClick={() => setDayForm({ ...dayForm, type: null })}>{t("Skift")}</button>
             </div>
             <div className="dayform-row">
@@ -1098,6 +1103,7 @@ export default function App() {
               <label>{t("Minutter")}<input type="number" min="1" inputMode="numeric" required={dayForm.type !== "Run"} value={dayForm.min} onChange={(e) => setDayForm({ ...dayForm, min: e.target.value })} autoFocus={dayForm.type !== "Run" && dayForm.type !== "Walk"} /></label>
               <label>RPE 1–10<input type="number" min="1" max="10" inputMode="numeric" value={dayForm.rpe} onChange={(e) => setDayForm({ ...dayForm, rpe: e.target.value })} placeholder={dayForm.type === "Run" ? t("valgfri") : t("fx 7")} /></label>
             </div>
+            {isStairs(dayForm) && <div className="incline"><label>{t("Etager")}<input type="number" min="1" max={MAX_FLOORS} step="1" inputMode="numeric" value={dayForm.floors} onChange={(e) => setDayForm({ ...dayForm, floors: e.target.value })} placeholder={t("valgfri")} /></label></div>}
             {dayForm.type === "Run" && (
               <div className="incline">
                 <label>{t("Løbebånd · stigning %")}<input type="number" step="0.5" min="0" max="25" inputMode="decimal" value={dayForm.incline} onChange={(e) => setDayForm({ ...dayForm, incline: e.target.value })} placeholder={t("tom = udendørs/fladt")} /></label>
@@ -1446,7 +1452,7 @@ export default function App() {
     const lines = DAYS.map((dn, i) => {
       const day = ymd(addDays(r.wkStart, i)); const ev = r.events?.[i];
       const runs = Object.values(acts).filter((x) => x.day === day && actKind(x.type) === "run").map((x) => [`${t("Løb")} ${num(x.km)} km`, x.hr ? `${t("puls")} ${x.hr}` : null, x.min ? `${fmtPaceMin(x.min / x.km)}/km` : null, x.vert ? `${x.vert} m+` : null, x.rpe ? `RPE ${x.rpe}` : null].filter(Boolean).join(" · "));
-      const other = Object.values(acts).filter((x) => x.day === day && actKind(x.type) !== "run" && (x.min > 0 || x.km > 0)).map((x) => [`${actLabel(x)}${x.km > 0 ? ` ${num(x.km)} km` : ""}`, x.min ? `${x.min} min` : null, x.hr ? `${t("puls")} ${x.hr}` : null, x.rpe ? `RPE ${x.rpe}` : null].filter(Boolean).join(" · "));
+      const other = Object.values(acts).filter((x) => x.day === day && actKind(x.type) !== "run" && (x.min > 0 || x.km > 0)).map((x) => [`${actLabel(x)}${x.km > 0 ? ` ${num(x.km)} km` : ""}`, x.min ? `${x.min} min` : null, x.floors ? floorsText(x.floors) : null, x.hr ? `${t("puls")} ${x.hr}` : null, x.rpe ? `RPE ${x.rpe}` : null].filter(Boolean).join(" · "));
       const done = [...runs, ...other];
       const planned = ev ? `★ ${ev.name}` : r.days[i] ? `${t("plan")} ${r.days[i]} km` : liftDays.includes(i) ? liftName(i) : t("hvile");
       const future = day > todayStr;
@@ -1519,7 +1525,7 @@ export default function App() {
   const [coachQ, setCoachQ] = useState("");
   const coachQRef = useRef(null); // the composer textarea: grows with the text, shrinks back after a send
   // Body goal, strength and today's nutrition targets, so the coach can answer about lifting and food too.
-  const coachExtra = () => { const ti = (new Date().getDay() + 6) % 7; const v = cur.days[ti] || 0; const dt = dayTypeOf({ km: v, isLong: ti === cur.longDay, isHard: ti === cur.qDay, isRace: cur.isRace && ti === cur.longDay, lift: liftDays.includes(ti) }); const n = nutritionFor(dt); const sport = Object.fromEntries(weeklyMinutes(acts, { today: todayStr, weeks: 4, custom: p.sports }).filter((w) => w.total).map((w) => [w.key, Object.fromEntries(GROUPS.filter(([g]) => w.by[g]).map(([g, l]) => [l.toLowerCase(), w.by[g]]))])); return { minutter_pr_uge_og_sport: sport, form: fitness ? { vo2max: fitness.vo2, målt: fitness.measured, kategori: fitness.category, percentil_for_alder_og_køn: fitness.percentile, fitnessalder: fitness.ageFloor ? "under 25" : fitness.fitnessAge } : null, krop_mål: p.body || "keep", syg: sickSt ? (sickSt.phase === "sick" ? { status: "syg nu", siden: sickSt.from, dag: sickSt.day } : { status: "tilbage efter sygdom", syg_fra: sickSt.from, rask_fra: sickSt.to, dag: sickSt.day, af: sickSt.len }) : null, træningsstil: plan.coach ? "trænerplan" : { race: "løb mod et løb", hybrid: "hybrid (styrke og løb vægtes lige)", strength: "kun styrke (ingen løbeplan)", fitness: "form uden løb (løbende plan, ingen løbsdato)" }[mode], styrke: { pas_pr_uge: liftDays.length, dage: liftDays.map((i) => DAYS[i]), udstyr: gearLabel(p.gear), pas: strengthPlan.sessions.map((x) => `${x.name}: ${x.exercises.map((e) => e.label || e.name).join(", ")}`), ...(p.lifts && Object.keys(p.lifts).length ? { seneste_kg: Object.fromEntries(Object.entries(p.lifts).slice(0, 24).map(([n, rows]) => [n, { kg: rows[rows.length - 1][1], dag: rows[rows.length - 1][0], pas: rows.length }])) } : {}) }, kost_i_dag: { dagtype: n.targets.dayType, kcal: n.targets.kcal, protein_g: n.targets.protein, kulhydrat_g: n.targets.carbs, fedt_g: n.targets.fat } }; };
+  const coachExtra = () => { const ti = (new Date().getDay() + 6) % 7; const v = cur.days[ti] || 0; const dt = dayTypeOf({ km: v, isLong: ti === cur.longDay, isHard: ti === cur.qDay, isRace: cur.isRace && ti === cur.longDay, lift: liftDays.includes(ti) }); const n = nutritionFor(dt); const sport = Object.fromEntries(weeklyMinutes(acts, { today: todayStr, weeks: 4, custom: p.sports }).filter((w) => w.total).map((w) => [w.key, Object.fromEntries(GROUPS.filter(([g]) => w.by[g]).map(([g, l]) => [l.toLowerCase(), w.by[g]]))])); const fl = floorsSince(acts, ymd(addDays(parseLocal(todayStr), -27))); return { minutter_pr_uge_og_sport: sport, ...(fl.n ? { trappemaskine_4_uger: { etager: fl.floors, meter_op_ca: fl.climb, pas: fl.n } } : {}), form: fitness ? { vo2max: fitness.vo2, målt: fitness.measured, kategori: fitness.category, percentil_for_alder_og_køn: fitness.percentile, fitnessalder: fitness.ageFloor ? "under 25" : fitness.fitnessAge } : null, krop_mål: p.body || "keep", syg: sickSt ? (sickSt.phase === "sick" ? { status: "syg nu", siden: sickSt.from, dag: sickSt.day } : { status: "tilbage efter sygdom", syg_fra: sickSt.from, rask_fra: sickSt.to, dag: sickSt.day, af: sickSt.len }) : null, træningsstil: plan.coach ? "trænerplan" : { race: "løb mod et løb", hybrid: "hybrid (styrke og løb vægtes lige)", strength: "kun styrke (ingen løbeplan)", fitness: "form uden løb (løbende plan, ingen løbsdato)" }[mode], styrke: { pas_pr_uge: liftDays.length, dage: liftDays.map((i) => DAYS[i]), udstyr: gearLabel(p.gear), pas: strengthPlan.sessions.map((x) => `${x.name}: ${x.exercises.map((e) => e.label || e.name).join(", ")}`), ...(p.lifts && Object.keys(p.lifts).length ? { seneste_kg: Object.fromEntries(Object.entries(p.lifts).slice(0, 24).map(([n, rows]) => [n, { kg: rows[rows.length - 1][1], dag: rows[rows.length - 1][0], pas: rows.length }])) } : {}) }, kost_i_dag: { dagtype: n.targets.dayType, kcal: n.targets.kcal, protein_g: n.targets.protein, kulhydrat_g: n.targets.carbs, fedt_g: n.targets.fat } }; };
   const [coachBusy, setCoachBusy] = useState(false);
   const [coachErr, setCoachErr] = useState(null);
   // Ugens gennemgang: the AI coach's review of the last full week, kept per week on this device (like the chat).
@@ -1581,7 +1587,7 @@ export default function App() {
   const askWorkout = ({ pas, wish }) => {
     const c = coachContext({ p, plan, cur, log, acts, acwrFor, insights, todayStr, maxHR, advice, extra: coachExtra() });
     const nights = Array.from({ length: 14 }, (_, k) => ymd(addDays(parseLocal(todayStr), -k))).filter((d) => p.wellness?.[d]).map((d) => { const w = p.wellness[d]; return { dato: d, søvn_t: w.sleep ?? null, hvilepuls: w.hr ?? null, hrv: w.hrv ?? null }; });
-    const last = Object.values(acts).filter((a) => a.day <= todayStr).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 12).map((a) => ({ dato: a.day, hvad: a.sport || a.type, min: a.min || null, km: a.km || null, puls: a.hr || null, rpe: a.rpe || null }));
+    const last = Object.values(acts).filter((a) => a.day <= todayStr).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 12).map((a) => ({ dato: a.day, hvad: a.sport || a.type, min: a.min || null, km: a.km || null, puls: a.hr || null, rpe: a.rpe || null, ...(a.floors ? { etager: a.floors } : {}) }));
     return proposeWorkout({ wish, context: { dato: c.dato, status_nu: c.status_nu, løber: c.løber, løb: c.løb, plan: c.plan, seneste_uger: c.seneste_uger, krop_mål: c.krop_mål, syg: c.syg, styrke: c.styrke, minutter_pr_uge_og_sport: c.minutter_pr_uge_og_sport, nætter: nights, seneste_pas: last, plan_i_dag: planDay(0), plan_i_morgen: planDay(1), pas_i_dag: pas } });
   };
   const applyProposal = () => {
@@ -1943,6 +1949,7 @@ export default function App() {
                   </div>
                 )}
                 {didOther.length > 0 && <div className="today-ran">✓ {otherText(didOther)}{lift && !didStrength ? ` · ${t("styrken mangler stadig")}` : !lift && v > 0 && !(ran > 0) ? ` · ${t("i stedet for løbeturen")}` : ""}</div>}
+                {didOther.filter((x) => isStairs(x) && !x.floors).map((x) => <FloorsEdit key={x.id} a={x} raceVert={p.raceVert} onSave={saveFloors} />)}
                 {didStrength && (() => { const lifts = didOther.filter((x) => actKind(x.type) === "strength"); const rpeLift = lifts.find((x) => x.rpe)?.rpe || null; return (
                   <div className="quick-rpe">
                     <span>{rpeLift ? t("Styrken føltes som RPE {n}", { n: rpeLift }) : t("Hvor hård var styrken?")}</span>
@@ -2254,7 +2261,7 @@ export default function App() {
         )}
 
         {view === "train" && <ErrorBoundary area="train"><Suspense fallback={null}><Train acts={acts} p={p} today={todayStr} ses={ses} setSes={setSes} planned={plannedLift} setProfile={setP} fr={liftFrame} form={dagsform} gear={p.gear || (plan.coach ? "gym" : "home")} week={cur.i} askAI={askWorkout} at={trainAt} onAt={() => setTrainAt(null)} onLogin={() => { setView("more"); setOpenMore("konto"); window.scrollTo(0, 0); }}
-          onSaveAct={(act, was) => { const base = was ? Object.fromEntries(Object.entries(acts).filter(([id]) => id !== was)) : acts; const { next } = mergeActivities(base, [act]); saveActs(next); applyActivities(next, p.includeHikes); }} onRemoveAct={removeActivity} /></Suspense></ErrorBoundary>}
+          onSaveAct={(act, was) => { const base = was ? Object.fromEntries(Object.entries(acts).filter(([id]) => id !== was)) : acts; const { next } = mergeActivities(base, [act]); saveActs(next); applyActivities(next, p.includeHikes); }} onRemoveAct={removeActivity} onFloors={saveFloors} /></Suspense></ErrorBoundary>}
         {(view === "overblik" || view === "log") && (
           <section className="stack dash">
             <h1 className="screen-title" style={{ margin: 0 }}>{t("Fremgang")}</h1>

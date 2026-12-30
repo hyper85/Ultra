@@ -1080,3 +1080,6 @@ body:has(.rt) { overflow: hidden; }
 @media (max-height: 480px) { .lm .rt-main { flex-direction: row; flex-wrap: wrap; gap: 8px 28px; } .lm-set .lm-name { width: 100%; font-size: 26px; } .lm-num { width: auto; } .lm-num input { font-size: 24vh; } }
 @media (min-width: 900px) { .today-km b { font-size: 150px; } }
 .ex-n { width: 24px; text-align: center; font: 800 24px/1 "Barlow Condensed", Impact, sans-serif; color: var(--violet); } .lm-num input::placeholder { color: var(--text); opacity: .3; }
+/* floors on a stair session */
+.floors-btn { margin: 4px 0 8px; min-height: 44px; padding: 6px 14px; font-size: 14px; } .floors-btn.hint { border-color: var(--accent); color: var(--accent); }
+.floors { margin: 6px 0 10px; } .floors .dayform-row { margin-top: 0; }

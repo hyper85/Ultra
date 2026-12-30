@@ -5,6 +5,7 @@ import { predictFinish, fmtTime, stopMin } from "./race.js";
 import { t, tn, locale, getLang } from "./i18n.js";
 import { COACH_DA } from "./coachplan.js";
 import { hrAt, karvonen } from "./hr.js";
+import { floorsSince } from "./floors.js";
 import { records, equivalents, fmtRaceTime } from "./records.js";
 import { liftProgress } from "./lifts.js";
 import { fmtKg } from "./Strength.jsx";
@@ -227,6 +228,7 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
           <Tile onClick={loadRows.filter((r) => r.v != null).length >= 2 ? () => document.getElementById("chart-acwr")?.scrollIntoView({ behavior: "smooth", block: "start" }) : undefined} title={loadRows.filter((r) => r.v != null).length >= 2 ? t("Se grafen") : undefined} label={label} value={a ? a.v.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "–"} sub={weekYoung && acwrLast ? `${verdict} · ${t("denne uge er i gang")}` : verdict} cls={a && a.v > 1.5 && rec ? "warn" : acwrClass(a?.v)} />); })()}
         <Tile label={t("Længste tur, 4 uger")} value={longest ?? "–"} unit=" km" sub={recent.length ? tn(recent.length, "1 tur · {per} pr. uge", "{n} ture · {per} pr. uge", { per: r1(recent.length / 4).toLocaleString(locale()) }) : t("ingen ture i loggen")} />
         {(() => { const v28 = recent.reduce((a, x) => a + (x.vert || 0), 0); const k28 = recent.reduce((a, x) => a + x.km, 0); const race = p.raceKm > 0 && p.raceVert > 0 ? Math.round(p.raceVert / p.raceKm) : null; const mine = k28 > 0 ? Math.round(v28 / k28) : null; return v28 > 0 ? <Tile label={t("Højdemeter, 4 uger")} value={v28} unit=" m+" sub={race ? t("{mine} m/km · løbet kræver {race} m/km", { mine, race }) : t("{mine} m/km", { mine })} cls={race && mine != null ? (mine >= race * 0.6 ? "good" : mine >= race * 0.3 ? "warn" : "bad") : ""} /> : null; })()}
+        {(() => { const f = floorsSince(acts, d28); return f.n ? <Tile label={t("Etager, 4 uger")} value={f.floors.toLocaleString(locale())} sub={`${t("Ca. {m} m op", { m: f.climb.toLocaleString(locale()) })} · ${tn(f.n, "1 pas", "{n} pas")}`} /> : null; })()}
         {!strengthWeek && <Tile label={t("Planen indtil nu")} value={done.length ? `${Math.round((ranToDate / Math.max(1, planKmToDate)) * 100)} %` : "–"} sub={done.length ? t("{ran} af {plan} km i alt · uge for uge: {hit} på planen", { ran: Math.round(ranToDate), plan: Math.round(planKmToDate), hit }) + (over ? t(", {n} over", { n: over }) : "") + (under ? t(", {n} under", { n: under }) : "") + (hikeKmDone >= 5 ? t(" · heraf {km} km gang", { km: Math.round(hikeKmDone) }) : "") : t("første uge er i gang")} cls={rated.length && hit === 0 && over > 0 ? "warn" : ""} />}
         {hasRace && p.raceKm > 0 && (() => { const pace = insights.summary.racePaceMinKm; const basis = insights.summary.racePaceBasis; const min = predictFinish({ km: p.raceKm, vert: p.raceVert || 0, easyPaceMinKm: pace, level: p.level || 2 }); return (
           <Tile label={t("Prognose")} value={fmtTime(min)} sub={`${p.raceGoal ? t("dit mål {goal} · ", { goal: p.raceGoal }) : ""}${stopMin(+p.raceKm) ? t("inkl. ca. {n} min i depoter · ", { n: stopMin(+p.raceKm) }) : ""}${basis?.kind === "long" ? t("ud fra dine {n} lange ture de sidste 8 uger", { n: basis.n }) : pace ? (insights.summary.easyPaceEst ? t("ud fra dit tempo (uden puls)") : t("ud fra dit rolige tempo")) : t("standardtempo, indtil loggen har rolige ture")}`} onClick={onRaceDay} title={onRaceDay ? t("Åbn Løbsdag") : undefined} />); })()}
@@ -254,6 +256,7 @@ export default function Dashboard({ hasRace = true, strengthWeek = null, plan, c
               <div><dt>{t("Længste tur")}</dt><dd><b>{rec.longest.km} km</b><small>{yr(rec.longest.day)}</small></dd></div>
               <div><dt>{t("Største uge")}</dt><dd><b>{rec.week.km} km</b><small>{t("uge fra {d}", { d: yr(rec.week.key) })}</small></dd></div>
               {rec.vert && <div><dt>{t("Mest stigning")}</dt><dd><b>{rec.vert.m} m+</b><small>{yr(rec.vert.day)}</small></dd></div>}
+              {rec.floors && <div><dt>{t("Flest etager")}</dt><dd><b>{rec.floors.n}</b><small>{yr(rec.floors.day)}</small></dd></div>}
               {rec.fastest && <div><dt>{t("Hurtigste tur, 5 km+")}</dt><dd><b>{fmtPace(rec.fastest.pace)}<small>/km</small></b><small>{rec.fastest.km} km · {yr(rec.fastest.day)}</small></dd></div>}
             </dl>
             {eq && <>

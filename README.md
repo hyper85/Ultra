@@ -17,6 +17,9 @@ fået styrke længe. Benene spares omkring lange ture, hårde pas og løb, og p�
 Med ét tryk kan AI-træneren sætte passet i stedet, også efter et ønske, men kun inden for de samme grænser for sæt, kilo og
 benpas. Passet kan køres i fuld skærm: ét sæt ad gangen, pausen tæller ned, og rekorder bliver vist. Planen ændres aldrig.
 
+**Etager.** På et pas på trappemaskine kan du skrive, hvor mange etager du gik, også når passet er hentet fra Strava. Appen
+regner det om til meter op (3 m pr. etage). Etagerne tæller for sig og lægges ikke til løbe-km eller planen.
+
 ## Sprog
 
 Appen findes på dansk og engelsk. Vælg under Indstillinger → Sprog, på login-siden eller øverst i spørgeskemaet. Valget gemmes på enheden; en ny installation følger telefonens sprog. Dansk er kildesproget: alle tekster i koden er danske og slås op i `src/lang/en-*.js`, når engelsk er valgt (`t()` i `src/i18n.js`). AI-træneren svarer på det valgte sprog.
