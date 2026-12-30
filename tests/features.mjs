@@ -87,12 +87,21 @@ const strength = { coachMode: false, mode: "strength", style: "hybrid", gear: "g
   ok(await card.count() === 1 && /53/.test(await card.locator(".rd-score").innerText()) && /hold igen i dag/i.test(await card.innerText()) && /Hvilepuls 55 \(normal 50\) · søvn 6 t/.test(await card.innerText()), `Dagsform: 100 − 37,5 − 10 = 53 (rounded), hold igen (${(await card.innerText()).replace(/\s+/g, " ").slice(0, 70)})`);
   await card.locator("summary").click(); await a.page.waitForTimeout(150);
   const open = (await card.innerText()).replace(/\s+/g, " ");
-  ok(/5 over din normal \(50\) −37,5/.test(open) && /Søvn 6 t \(under 7 t koster\) −10/.test(open) && /ikke en medicinsk måling/.test(open) && await noScroll(a.page), "the reasons are behind a tap, point by point");
+  ok(/5 over din normal \(50\) −37,5/.test(open) && /Søvn 6 t, under 7 t −10/.test(open) && /Det trækker ned: høj hvilepuls og kort søvn\. Puls og HRV kan også reagere på sen sengetid/.test(open) && /ikke en medicinsk måling/.test(open) && await noScroll(a.page), "the reasons are behind a tap, point by point");
   ok(a.errors.length === 0, `no errors ${a.errors.join(";")}`);
   await a.browser.close();
   const b = await openApp({ lang: "da" });
   ok(await b.page.locator("#readiness").count() === 0, "without daily values from the watch there is no Dagsform");
   await b.browser.close();
+  // A low day with enough sleep: only what took points off is named, and the card says what to do with the session
+  const well = (day, v) => { const o = { [day]: v }; for (let i = 1; i <= 28; i++) o[new Date(Date.parse(`${day}T12:00:00Z`) - i * 864e5).toISOString().slice(0, 10)] = { hr: 53, sleep: 7.4, hrv: 39 }; return o; };
+  await Promise.all([["2026-12-30", { hr: 59, sleep: 7.3, hrv: 28 }, "da", /Dagsform 37: spring den hårde session over\. Løb kort og roligt, puls under \d+, eller hvil\. Vent også med styrken/], ["2027-01-02", { hr: 59, sleep: 7.3, hrv: 28 }, "en", /Readiness 37: not the day for a long run\. Run short and easy, HR under \d+/], ["2026-12-29", { hr: 59, sleep: 7.3, hrv: 28 }, "da", /Dagsform 37: vent med den tunge styrke/], ["2026-12-30", { hr: 63, sleep: 5 }, "da", /Dagsform 25: hvil i dag\. Planen er uændret/], ["2026-12-30", { hr: 53, sleep: 7.3, hrv: 39 }, "da", null]].map(async ([day, v, lang, want]) => {
+    const { browser, page, errors } = await openApp({ lang, at: `${day}T08:00:00`, patch: { wellness: well(day, v) } }); const n = page.locator(".form-note");
+    ok(want ? want.test(await n.innerText().catch(() => "")) : await n.count() === 0, `${day} hr ${v.hr}: ${want ? await n.innerText().catch(() => "nothing") : "no word on a good day"}`);
+    await page.locator("#readiness summary").click(); const x = (await page.locator("#readiness").innerText()).replace(/\s+/g, " ");
+    if (v.hr === 59 && lang === "da") ok(/Søvn 7,3 t, nok intet fradrag/.test(x) && /Det trækker ned: høj hvilepuls og lav HRV\./.test(x) && !/kort søvn|høj belastning/.test(x), "enough sleep is not named as a reason");
+    if (!want) ok(/Intet trækker ned/.test(x), "nothing took points off: it says so"); ok(await noScroll(page) && errors.length === 0, `${day} ${lang}: fits, no errors`); await browser.close();
+  }));
   const e = await openApp({ lang: "en", patch: { wellness: { ...w, "2026-10-08": { hr: 50, sleep: 8 } } } });
   ok(/Readiness · ready for today's session/i.test(await e.page.locator("#readiness").innerText()) && /100/.test(await e.page.locator(".rd-score").innerText()), "English: Readiness 100");
   await e.browser.close();

@@ -17,6 +17,7 @@ import { cleanTimer } from "./roundtimer.js";
 import { frame, groupOfExercise } from "./suggest.js";
 import { headOf } from "./suggesttext.js";
 import Rings from "./Rings.jsx";
+import { formAdvice, formLine, formWhy } from "./formtext.js";
 import { GROUPS } from "./sports.js";
 import { BODY, GEAR, buildStrength, DAILY_ANKLE, gearLabel, pickLiftDays } from "./strength.js";
 import { bmrOf, dayTargets, dayTypeOf, mealIdeas } from "./nutrition.js";
@@ -1885,12 +1886,11 @@ export default function App() {
               </div>
               {coachOfferBox}
               {dagsform && (() => { const dec = (n) => String(n).replace(".", getLang() === "da" ? "," : "."); const hrP = dagsform.parts.find((x) => x.k === "hr"); const slP = dagsform.parts.find((x) => x.k === "sleep");
-                const line = (x) => x.k === "hr" ? (x.d > 0 ? t("Hvilepuls {hr} er {d} over din normal ({n})", { hr: x.hr, d: x.d, n: x.normal }) : t("Hvilepuls {hr} mod normal {n}", { hr: x.hr, n: x.normal })) : x.k === "sleep" ? t("Søvn {h} t (under 7 t koster)", { h: dec(x.sleep) }) : x.k === "hrv" ? t("HRV {v} mod normal {n}", { v: Math.round(x.hrv), n: x.hrvNormal }) : t("Belastning, ACWR {v} (over 1,3 koster)", { v: dec(x.acwr.toFixed(2)) });
                 return (
                 <details className={`readiness ${dagsform.level}`} id="readiness">
                   <summary><Rings form={dagsform} /><span className="rd-text"><b>{t("Dagsform")} · {dagsform.level === "good" ? t("klar til dagens pas") : dagsform.level === "ok" ? t("hold igen i dag") : t("tag den roligt i dag")}</b><small>{t("Hvilepuls {hr} (normal {n})", { hr: hrP.hr, n: hrP.normal })}{slP ? ` · ${t("søvn {h} t", { h: dec(slP.sleep) })}` : ""}{dagsform.day !== todayStr ? ` · ${t("fra i går")}` : ""}</small></span></summary>
-                  <ul>{dagsform.parts.map((x) => <li key={x.k}><span>{line(x)}</span><b>{x.pts < 0 ? `−${dec(-x.pts)}` : t("intet fradrag")}</b></li>)}</ul>
-                  <p className="muted">{t("100 minus fradrag for høj hvilepuls, kort søvn, lav HRV og høj belastning. Et pejlemærke, ikke en medicinsk måling.")}</p>
+                  <ul>{dagsform.parts.map((x) => <li key={x.k}><span>{formLine(x)}</span><b>{x.pts < 0 ? `−${dec(-x.pts)}` : t("intet fradrag")}</b></li>)}</ul>
+                  <p className="muted">{formWhy(dagsform)}</p>
                 </details>); })()}
               {lastWeek && ti <= 2 && (
                 <div className="advice recap">
@@ -1912,6 +1912,7 @@ export default function App() {
               <section className={`panel today ${done ? "done" : ""} kind-${raceDay || ev ? "race" : long ? "long" : hard ? "hard" : b2b ? "b2b" : v > 0 ? "easy" : lift ? "lift" : "rest"}`}>
                 {(v > 0 || raceDay || ev || (lift && session)) && <h2 className="today-kind">{ev ? "★ " : ""}{kind}{d.time && v > 0 ? ` · ${TIME_ICON[d.time]} ${TIMES_T.find(([k]) => k === d.time)?.[1].toLowerCase()}` : ""}</h2>}
                 <div className="today-km">{ev && !(ran > 0) && !didOther.length ? (ev.km ? <><b>{ev.km}</b><span>km</span></> : <b className="today-rest text">★</b>) : raceDay && !(ran > 0) ? <><b>{p.raceKm}</b><span>km</span></> : ran > 0 ? <><b>{ran}</b><span>km</span></> : ev && otherKm > 0 ? <><b>{otherKm}</b><span>km</span></> : v > 0 ? <><b>{v}</b><span>km</span></> : <b className="today-rest text">{lift && session ? session.focus : kind}</b>}</div>
+                {!sickSt && !raceDay && !ev && dagsform?.day === todayStr && (() => { const run = v > 0 && !(ran > 0) && !didOther.length; const a = formAdvice(dagsform, { hard, long: long || b2b, run, lift: lift && !didStrength, hrCap }); return a ? <div className="advice amber form-note">{a}</div> : null; })()}
                 {hard && <div className="today-sub"><b>{sessionName(cur.quality)}</b></div>}
                 {hard && <div className="today-guide">{stepList(describeSession(cur.quality, { ...hp, easyPace: insights.summary.easyPace, easyPaceMinKm: paceE, km: v }))}</div>}
                 {easy && <div className="today-sub">{describeEasy({ km: v, ...hp, easyPace: insights.summary.easyPace })}</div>}
