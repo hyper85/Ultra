@@ -6,11 +6,14 @@ const r1 = (x) => Math.round(x * 10) / 10;
 const paceOk = (a) => a.km >= 3 && a.min > 0 && a.min / a.km >= 2.5 && a.min / a.km <= 12; // outside this the GPS or the clock was wrong
 
 /* records(acts, { includeHikes }) → { longest, week, vert, fastest, n } (each null when there is nothing to show):
-   longest { km, day } · week { km, key } (Monday) · vert { m, day } · fastest { pace (min/km), km, day } over at least 5 km. */
+   longest { km, day } · week { km, key } (Monday) · vert { m, day } · fastest { pace (min/km), km, day } over at least 5 km ·
+   floors { n, day } on a stair session. */
 export function records(acts = {}, { includeHikes = false } = {}) {
   const runs = Object.values(acts || {}).filter((a) => a && a.km > 0 && (kind(a.type) === "run" || (includeHikes && kind(a.type) === "hike")));
-  if (!runs.length) return { longest: null, week: null, vert: null, fastest: null, n: 0 };
   const top = (xs, f) => xs.reduce((b, a) => (b == null || f(a) > f(b) ? a : b), null);
+  const S = top(Object.values(acts || {}).filter((a) => a?.floors > 0), (a) => a.floors); // floors are typed on a stair session, not on a run
+  const floors = S ? { n: S.floors, day: S.day } : null;
+  if (!runs.length) return { longest: null, week: null, vert: null, fastest: null, floors, n: 0 };
   const L = top(runs, (a) => a.km);
   const weeks = {};
   for (const a of runs) { const k = ymd(mondayOf(parseLocal(a.day))); weeks[k] = (weeks[k] || 0) + a.km; }
@@ -24,6 +27,7 @@ export function records(acts = {}, { includeHikes = false } = {}) {
     week: { km: r1(wk[1]), key: wk[0] },
     vert: V ? { m: Math.round(V.vert), day: V.day } : null,
     fastest: F ? { pace: F.min / F.km, km: r1(F.km), day: F.day } : null,
+    floors,
     n: runs.length,
   };
 }

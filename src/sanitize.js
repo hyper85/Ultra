@@ -1,3 +1,4 @@
+import { cleanFloors } from "./floors.js";
 import { ymd, parseLocal } from "./import.js";
 import { cleanLifts } from "./lifts.js";
 import { cleanRemoved } from "./removed.js";
@@ -29,6 +30,7 @@ export function cleanActs(acts) {
     c.hr = finite(a.hr) && +a.hr > 25 && +a.hr < 250 ? +a.hr : null;
     for (const k of ["maxHr", "vert", "incline", "rpe"]) { if (k in c && !(finite(c[k]) && +c[k] > 0)) delete c[k]; else if (k in c) c[k] = +c[k]; }
     if ("rpe" in c && (c.rpe < 1 || c.rpe > 10)) delete c.rpe;
+    if ("floors" in c) { c.floors = cleanFloors(c.floors); if (!c.floors) delete c.floors; }
     if ("sport" in c && typeof c.sport !== "string") { delete c.sport; delete c.sets; }
     if ("sets" in c) { c.sets = cleanSets(c.sets); if (!c.sets.length) delete c.sets; }
     out[c.id] = c;

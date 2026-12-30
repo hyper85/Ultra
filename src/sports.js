@@ -26,6 +26,7 @@ export const SPORTS = [
   { k: "handball", n: "Håndbold", type: "Handball", s: "time", g: "ball" },
   { k: "basketball", n: "Basketball", type: "Basketball", s: "time", g: "ball" },
   { k: "volleyball", n: "Volleyball", type: "Volleyball", s: "score", g: "ball" },
+  { k: "stairs", n: "Trappemaskine", type: "StairStepper", s: "time", g: "other" },
   { k: "rowing", n: "Roning", type: "Rowing", s: "swim", g: "other" },
   { k: "hike", n: "Vandring", type: "Hike", s: "dist", g: "other" },
   { k: "climb", n: "Klatring", type: "RockClimbing", s: "time", g: "other" },

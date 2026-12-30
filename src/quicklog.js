@@ -1,12 +1,13 @@
 /* Quick log: "8 km på 48 min, føltes tungt" → the fields of the log form. The text can be typed or dictated; the
    runner always sees the filled form and saves it themselves, so a wrong guess costs one correction, not a wrong log.
-   Danish and English. → { type, km, min, rpe } with "" for what was not said, or null when nothing was understood. */
+   Danish and English. → { type, km, min, rpe } (and floors, when said) with "" for what was not said, or null when nothing was understood. */
 const num = (s) => +String(s).replace(",", ".");
 const TYPES = [
   ["Strength", /\b(styrke\w*|vægt\w*|strength|weights?|gym|løft\w*)\b/i],
   ["HIIT", /\b(hiit|crossfit|cirkeltræning|circuit)\b/i],
   ["Ride", /\b(cykl\w*|cykel\w*|spinning|bike|biked|ride|rode|cycling)\b/i],
   ["Walk", /\b(gik|gå\w*|gang|vandr\w*|walk\w*|hik\w*)\b/i],
+  ["StairStepper", /\b(trappe\w*|stair\w*|stepper)\b/i],
   ["Run", /\b(løb\w*|jog\w*|run|ran|running|tur|trail)\b/i],
 ];
 const FEEL = [
@@ -33,14 +34,15 @@ export function parseQuick(text) {
     const total = (h ? num(h[1]) * 60 : 0) + (m ? +m[1] : 0);
     if (total > 0) min = Math.round(total);
   }
+  const f0 = s.match(/(\d+)\s*(?:etager?|floors?|flights?|storeys?|stories)\b/); const floors = f0 && !km ? +f0[1] : 0;
   const r = s.match(/\brpe\s*(\d{1,2})\b/) || s.match(/\b(\d{1,2})\s*\/\s*10\b/);
   if (r && +r[1] >= 1 && +r[1] <= 10) rpe = +r[1];
   else { const f = FEEL.find(([, re]) => re.test(s)); if (f) rpe = f[0]; }
-  let type = (TYPES.find(([, re]) => re.test(s)) || [])[0] || null;
+  let type = floors ? "StairStepper" : (TYPES.find(([, re]) => re.test(s)) || [])[0] || null;
   if (!type) type = km ? "Run" : min ? "Workout" : null;
-  if (!type || (!km && !min)) return null;
+  if (!type || (!km && !min && !floors)) return null;
   if (type !== "Run" && type !== "Walk") km = "";
-  return { type, km, min, rpe };
+  return { type, km, min, rpe, ...(floors ? { floors } : {}) };
 }
 
 // The browser's own speech recognition (Chrome, Edge, Safari); null where it does not exist.

@@ -4,6 +4,7 @@
      counts as load and can be deleted like every other session. sets = [{ n, id?, s: [[a, b], …] }] (done sets only).
    - A template ("Mine pas") is p.workouts = [{ id, name, sport, ex: [{ n, id?, s: [[a, b], …] }] }].
    What a and b mean follows the sport (sports.js SCHEMAS). */
+import { cleanFloors } from "./floors.js";
 import { kind, ymd, parseLocal, addDays, mondayOf } from "./import.js";
 import { SPORTS, SCHEMAS, GROUPS, findSport } from "./sports.js";
 import { addLift, liftKg } from "./lifts.js";
@@ -49,16 +50,16 @@ export function suggestMin(ses, custom = [], now = Date.now()) {
 }
 /* finishSession(session, { min, rpe, day, custom }) → the activity to store. The id is the session's own, so two
    sessions of the same sport on one day are two sessions. day: when it was done, if not on the day it was started. */
-export function finishSession(ses, { min, rpe, day, custom = [] } = {}) {
+export function finishSession(ses, { min, rpe, day, floors, custom = [] } = {}) {
   const sp = findSport(ses.sport, custom) || findSport("strength"); const sets = doneSets(ses); const km = sessionKm(sets, sp.s) || 0;
   let d = new Date(ses.start); const m = Math.max(1, Math.round(+min || 0));
   if (day && day !== ymd(d)) { const x = parseLocal(day); x.setHours(d.getHours(), d.getMinutes(), 0, 0); d = x; }
   const name = ses.name || "";
   return { id: `w-${ses.id}`, date: d.toISOString(), day: ymd(d), km, min: m, hr: null, type: sp.type, kind: kind(sp.type), name: name || sp.n, source: "Manuel", file: "",
-    sport: sp.k, ...(name ? { title: name } : {}), ...(sp.custom ? { label: sp.n } : {}), ...(sets.length ? { sets } : {}), ...(+rpe >= 1 && +rpe <= 10 ? { rpe: Math.round(+rpe) } : {}) };
+    sport: sp.k, ...(name ? { title: name } : {}), ...(sp.custom ? { label: sp.n } : {}), ...(sets.length ? { sets } : {}), ...(cleanFloors(floors) ? { floors: cleanFloors(floors) } : {}), ...(+rpe >= 1 && +rpe <= 10 ? { rpe: Math.round(+rpe) } : {}) };
 }
 // A stored session back on the bench ("Ret"): every set ticked, minutes and RPE kept.
-export const reopen = (a) => ({ id: a.id.replace(/^w-/, ""), of: a.id, sport: a.sport, name: a.title || "", start: new Date(a.date).getTime(), min: a.min || null, rpe: a.rpe || null, tpl: null, ex: (a.sets || []).map((e) => ({ n: e.n, ...(e.id ? { id: e.id } : {}), sets: e.s.map(([x, y]) => ({ a: String(x), b: String(y), done: true })) })) });
+export const reopen = (a) => ({ id: a.id.replace(/^w-/, ""), of: a.id, sport: a.sport, name: a.title || "", start: new Date(a.date).getTime(), min: a.min || null, rpe: a.rpe || null, ...(a.floors ? { floors: a.floors } : {}), tpl: null, ex: (a.sets || []).map((e) => ({ n: e.n, ...(e.id ? { id: e.id } : {}), sets: e.s.map(([x, y]) => ({ a: String(x), b: String(y), done: true })) })) });
 /* liftsAfter(lifts, act) → the strength log with the heaviest set of every exercise of the session on that day (a
    heavier weight already logged that day stays). Only sessions in kilos. */
 export function liftsAfter(lifts, act, custom = []) {
