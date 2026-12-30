@@ -14,7 +14,7 @@ const Train = lazy(loadTrain);
 import Icon from "./icons.jsx";
 import { cleanSession, weeklyMinutes } from "./workouts.js";
 import FloorsEdit, { floorsText } from "./Floors.jsx";
-import { floorsSince, isStairs, MAX_FLOORS, withFloors } from "./floors.js";
+import { climbSince, floorsSince, isStairs, stairClimb, MAX_FLOORS, withFloors } from "./floors.js";
 import { cleanTimer } from "./roundtimer.js";
 import { frame, groupOfExercise } from "./suggest.js";
 import { headOf } from "./suggesttext.js";
@@ -1062,7 +1062,7 @@ export default function App() {
         <div className="dayform-head"><b>{DAYS[dayEdit.i]} {fmt(parseLocal(day))}</b> <span className="muted">{planKm != null ? (planKm > 0 ? t("· plan {km} km", { km: planKm }) : liftDays.includes(dayEdit.i) ? t("· plan {name}", { name: liftName(dayEdit.i) }) : t("· plan hvile")) : t("· før planen")}</span></div>
         {[...(actsByDay[day] || []), ...(otherByDay[day] || [])].map((x) => (
           <Fragment key={x.id}>
-          <div className={`dayform-item ${dayEdit.replace === x.id ? "editing" : ""}`}><span>{dayEdit.replace === x.id ? `✎ ${t("rettes")}: ` : "✓ "}{x.km > 0 ? `${actKind(x.type) === "run" ? "" : `${actLabel(x)} `}${x.km} km` : actLabel(x)}{x.vert > 0 ? ` · ${x.vert} m+${x.incline ? ` (${x.incline} %)` : ""}` : ""}{x.min ? ` · ${x.min} min` : ""}{x.floors ? ` · ${floorsText(x.floors)}` : ""}{x.hr ? ` · ${t("puls")} ${x.hr}` : ""}{x.rpe ? ` · RPE ${x.rpe}` : ""} <span className="muted">· {t(x.source)}{x.treadmill && !x.incline && actKind(x.type) === "run" ? ` · ${t("løbebånd")}` : ""}</span></span>
+          <div className={`dayform-item ${dayEdit.replace === x.id ? "editing" : ""}`}><span>{dayEdit.replace === x.id ? `✎ ${t("rettes")}: ` : "✓ "}{x.km > 0 ? `${actKind(x.type) === "run" ? "" : `${actLabel(x)} `}${x.km} km` : actLabel(x)}{x.vert > 0 && !x.floors ? ` · ${x.vert} m+${x.incline ? ` (${x.incline} %)` : ""}` : ""}{x.min ? ` · ${x.min} min` : ""}{x.floors ? ` · ${stairClimb(x)} m+ (${floorsText(x.floors)})` : ""}{x.hr ? ` · ${t("puls")} ${x.hr}` : ""}{x.rpe ? ` · RPE ${x.rpe}` : ""} <span className="muted">· {t(x.source)}{x.treadmill && !x.incline && actKind(x.type) === "run" ? ` · ${t("løbebånd")}` : ""}</span></span>
             <span className="dayform-actions">
               {x.km > 0 && (!(x.vert > 0) || x.incline > 0) && <button type="button" className={`btn ghost ${x.treadmill && !x.incline ? "hint" : ""}`} onClick={() => setIncEdit(incEdit?.id === x.id ? null : { id: x.id, value: x.incline || "" })} title={t("Løbebånd · stigning %")}>{x.incline ? `↗ ${x.incline} %` : t("↗ Stigning")}</button>}
               <button type="button" className="btn ghost" onClick={() => removeActivity(x.id)}>{t("Slet")}</button>
@@ -1448,7 +1448,8 @@ export default function App() {
   const weekText = (r) => {
     const l = log[r.key] || {}; const a = acwrFor(r.key);
     const head = `Ultraplan · ${weekOf(r, false)} (${fmt(r.wkStart)}–${fmt(addDays(r.wkStart, 6))}) · ${t(r.phaseLabel || r.phase)}${r.recovery ? ` · ${t("restitution")}` : r.deload ? ` · ${t("let uge")}` : ""}`;
-    const tot = `${t("Plan")} ${r.km} km · ${t("løbet {km} km", { km: num(l.km || 0) })}${l.xn ? ` · ${tn(l.xn, "1 andet pas", "{n} andre pas")} (${l.xmin} min)` : ""}${l.vert ? ` · ${l.vert} m+` : ""}`;
+    const up = (+l.vert || 0) + climbSince(acts, { from: r.key, to: ymd(addDays(r.wkStart, 6)) }).stairs; // climb on runs, and on stairs
+    const tot = `${t("Plan")} ${r.km} km · ${t("løbet {km} km", { km: num(l.km || 0) })}${l.xn ? ` · ${tn(l.xn, "1 andet pas", "{n} andre pas")} (${l.xmin} min)` : ""}${up ? ` · ${up} m+` : ""}`;
     const lines = DAYS.map((dn, i) => {
       const day = ymd(addDays(r.wkStart, i)); const ev = r.events?.[i];
       const runs = Object.values(acts).filter((x) => x.day === day && actKind(x.type) === "run").map((x) => [`${t("Løb")} ${num(x.km)} km`, x.hr ? `${t("puls")} ${x.hr}` : null, x.min ? `${fmtPaceMin(x.min / x.km)}/km` : null, x.vert ? `${x.vert} m+` : null, x.rpe ? `RPE ${x.rpe}` : null].filter(Boolean).join(" · "));

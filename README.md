@@ -18,7 +18,8 @@ Med ét tryk kan AI-træneren sætte passet i stedet, også efter et ønske, men
 benpas. Passet kan køres i fuld skærm: ét sæt ad gangen, pausen tæller ned, og rekorder bliver vist. Planen ændres aldrig.
 
 **Etager.** På et pas på trappemaskine kan du skrive, hvor mange etager du gik, også når passet er hentet fra Strava. Appen
-regner det om til meter op (3 m pr. etage). Etagerne tæller for sig og lægges ikke til løbe-km eller planen.
+regner det om til meter op (3 m pr. etage). De tæller med i højdemeterne på Fremgang og i ugeteksten,
+ligesom løbebåndets stigning, men ikke i løbe-km, km-effort eller planen.
 
 ## Sprog
 
